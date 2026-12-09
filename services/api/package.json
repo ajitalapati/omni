@@ -6,14 +6,25 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
     "test": "vitest run",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@omni/shared": "workspace:*"
+    "@aws-sdk/client-dynamodb": "^3.800.0",
+    "@aws-sdk/client-s3": "^3.800.0",
+    "@aws-sdk/client-sqs": "^3.800.0",
+    "@aws-sdk/lib-dynamodb": "^3.800.0",
+    "@aws-sdk/s3-request-presigner": "^3.800.0",
+    "@mozilla/readability": "^0.6.0",
+    "@omni/shared": "workspace:*",
+    "linkedom": "^0.18.9",
+    "sanitize-html": "^2.15.0",
+    "zod": "^3.24.4"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.149",
-    "@types/node": "^22.15.3"
+    "@types/node": "^22.15.3",
+    "@types/sanitize-html": "^2.13.0"
   }
 }
