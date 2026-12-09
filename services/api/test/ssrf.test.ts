@@ -3,7 +3,7 @@ import {
   FetchLimitError,
   SsrfBlockedError,
   assertSafeUrl,
-  isBlockedIpAddress,
+  isBlockedIp,
   safeFetchUrl,
 } from '../src/extract/ssrf.js';
 
@@ -24,7 +24,7 @@ describe('SSRF IP validation', () => {
       '255.255.255.255',
     ];
     for (const ip of blocked) {
-      expect(isBlockedIpAddress(ip), `Expected ${ip} to be blocked`).toBe(true);
+      expect(isBlockedIp(ip), `Expected ${ip} to be blocked`).toBe(true);
     }
   });
 
@@ -41,14 +41,14 @@ describe('SSRF IP validation', () => {
       'ff02::1',
     ];
     for (const ip of blocked) {
-      expect(isBlockedIpAddress(ip), `Expected ${ip} to be blocked`).toBe(true);
+      expect(isBlockedIp(ip), `Expected ${ip} to be blocked`).toBe(true);
     }
   });
 
   it('allows public IPv4 and IPv6 addresses', () => {
     const allowed = ['93.184.216.34', '1.1.1.1', '8.8.8.8', '2606:2800:220:1::'];
     for (const ip of allowed) {
-      expect(isBlockedIpAddress(ip), `Expected ${ip} to be allowed`).toBe(
+      expect(isBlockedIp(ip), `Expected ${ip} to be allowed`).toBe(
         false,
       );
     }

@@ -190,6 +190,7 @@ describe('api-core handler', () => {
         body: {
           percent: 18,
           scrollRatio: 0.18,
+          deviceId: 'device-a',
           updatedAt: '2026-05-01T10:05:00.000Z',
         },
       }),
@@ -210,6 +211,7 @@ describe('api-core handler', () => {
         body: {
           percent: 3,
           scrollRatio: 0.03,
+          deviceId: 'device-b',
           updatedAt: '2026-05-01T10:01:00.000Z',
         },
       }),
@@ -306,6 +308,7 @@ describe('api-core handler', () => {
           mutations: [
             {
               mutationId,
+              createdAt: '2026-05-01T10:00:30.000Z',
               type: 'UPDATE_ITEM',
               itemId,
               payload: { status: 'ARCHIVED' },
@@ -328,6 +331,7 @@ describe('api-core handler', () => {
           mutations: [
             {
               mutationId,
+              createdAt: '2026-05-01T10:00:31.000Z',
               type: 'UPDATE_ITEM',
               itemId,
               payload: { status: 'INBOX' },

@@ -16,7 +16,7 @@
   "scripts": {
     "dev": "pnpm --filter @omni/web dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @omni/shared build && pnpm -r typecheck",
     "lint": "eslint .",
     "test": "pnpm -r test",
     "synth": "pnpm --filter @omni/cdk synth",

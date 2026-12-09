@@ -40,7 +40,7 @@ describe('sanitizeArticleHtml & processManualContent', () => {
       '# My Notes\n\nFirst paragraph with **important** context.\n\n- bullet one\n- bullet two',
       'markdown',
     );
-    expect(res.html).toContain('<h1>My Notes</h1>');
+    expect(res.html).toContain('<h1 data-omni-block="0">My Notes</h1>');
     expect(res.html).toContain('<strong>important</strong>');
     expect(res.html).toContain('<li>bullet one</li>');
     expect(res.wordCount).toBeGreaterThanOrEqual(10);
