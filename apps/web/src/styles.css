@@ -1,86 +1,193 @@
-:root {
-  color-scheme: light dark;
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --omni-bg: #fafaf9;
+    --omni-surface: #ffffff;
+    --omni-surface-muted: #f5f5f4;
+    --omni-border: #e7e5e4;
+    --omni-text: #1c1917;
+    --omni-text-muted: #57534e;
+    --omni-accent: #0f172a;
+    --omni-accent-soft: #e0f2fe;
+    --omni-accent-fg: #0369a1;
+  }
+
+  .theme-sepia {
+    --omni-bg: #f6efe2;
+    --omni-surface: #fbf6ec;
+    --omni-surface-muted: #efe5d3;
+    --omni-border: #e0d3bc;
+    --omni-text: #382c1e;
+    --omni-text-muted: #6c5943;
+    --omni-accent: #5c3d22;
+    --omni-accent-soft: #eadbc3;
+    --omni-accent-fg: #7c4a1d;
+  }
+
+  .theme-dark {
+    --omni-bg: #0c0f14;
+    --omni-surface: #131820;
+    --omni-surface-muted: #1b222d;
+    --omni-border: #262f3d;
+    --omni-text: #e7ecf3;
+    --omni-text-muted: #94a3b8;
+    --omni-accent: #e2e8f0;
+    --omni-accent-soft: #172a45;
+    --omni-accent-fg: #7dd3fc;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--omni-bg);
+    color: var(--omni-text);
+    font-family:
+      'Inter',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.omni-reader-prose {
+  color: var(--omni-text);
+  word-wrap: break-word;
+}
+
+.omni-reader-prose[data-font='serif'] {
   font-family:
+    'Iowan Old Style',
+    'Charter',
+    'Georgia',
+    'Cambria',
+    'Times New Roman',
+    serif;
+}
+
+.omni-reader-prose[data-font='sans'] {
+  font-family:
+    'Inter',
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
-    Roboto,
     sans-serif;
-  line-height: 1.5;
 }
 
-* {
-  box-sizing: border-box;
+.omni-reader-prose[data-font='mono'] {
+  font-family:
+    'JetBrains Mono',
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    monospace;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #f8fafc;
-  color: #0f172a;
+.omni-reader-prose p {
+  margin: 0 0 1.25em;
 }
 
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #0b1120;
-    color: #e2e8f0;
-  }
+.omni-reader-prose h1,
+.omni-reader-prose h2,
+.omni-reader-prose h3,
+.omni-reader-prose h4 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin: 1.75em 0 0.65em;
 }
 
-.shell {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 3rem 1.25rem;
+.omni-reader-prose h1 {
+  font-size: 1.75em;
+}
+.omni-reader-prose h2 {
+  font-size: 1.38em;
+}
+.omni-reader-prose h3 {
+  font-size: 1.15em;
 }
 
-.header {
-  margin-bottom: 2rem;
+.omni-reader-prose blockquote {
+  margin: 1.4em 0;
+  padding: 0.25em 0 0.25em 1.1em;
+  border-left: 3px solid var(--omni-border);
+  color: var(--omni-text-muted);
+  font-style: italic;
 }
 
-.badge {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(59, 130, 246, 0.15);
-  color: #3b82f6;
+.omni-reader-prose pre {
+  margin: 1.4em 0;
+  padding: 1rem 1.15rem;
+  border-radius: 0.65rem;
+  background-color: var(--omni-surface-muted);
+  border: 1px solid var(--omni-border);
+  overflow-x: auto;
+  font-size: 0.88em;
+  line-height: 1.55;
 }
 
-.subtitle {
-  opacity: 0.75;
-  margin-top: 0.25rem;
+.omni-reader-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 0.9em;
+  background-color: var(--omni-surface-muted);
+  padding: 0.12em 0.32em;
+  border-radius: 0.3rem;
 }
 
-.card {
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 12px;
-  padding: 1.25rem 1.5rem;
-  background: rgba(148, 163, 184, 0.06);
+.omni-reader-prose pre code {
+  background: transparent;
+  padding: 0;
 }
 
-.status-list {
-  display: grid;
-  gap: 0.75rem;
-  margin: 1rem 0 0;
+.omni-reader-prose ul,
+.omni-reader-prose ol {
+  margin: 0 0 1.25em;
+  padding-left: 1.5em;
 }
 
-.status-list > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+.omni-reader-prose ul {
+  list-style-type: disc;
 }
 
-.status-list dt {
-  font-weight: 600;
-  opacity: 0.8;
+.omni-reader-prose ol {
+  list-style-type: decimal;
 }
 
-.status-list dd {
-  margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.9rem;
+.omni-reader-prose li {
+  margin-bottom: 0.4em;
+}
+
+.omni-reader-prose a {
+  color: var(--omni-accent-fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.omni-reader-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1.25em auto;
+  display: block;
+}
+
+.omni-reader-prose hr {
+  border: none;
+  border-top: 1px solid var(--omni-border);
+  margin: 2em 0;
+}
+
+.pdf-dark-invert canvas {
+  filter: invert(0.9) hue-rotate(180deg);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadRuntimeConfig } from '../src/config';
+import { isPlaceholderConfig, loadRuntimeConfig } from '../src/config';
 
 function makeMemoryStorage() {
   const store = new Map<string, string>();
@@ -18,8 +18,8 @@ describe('loadRuntimeConfig', () => {
       new Response(
         JSON.stringify({
           region: 'us-east-1',
-          userPoolId: 'us-east-1_abc123',
-          userPoolClientId: 'client-xyz',
+          userPoolId: 'us-east-1_RealPool99',
+          userPoolClientId: '5abc123def456',
           apiBaseUrl: '/api/v1',
         }),
         { status: 200, headers: { 'content-type': 'application/json' } },
@@ -27,20 +27,45 @@ describe('loadRuntimeConfig', () => {
 
     const result = await loadRuntimeConfig(mockFetch, storage);
     expect(result.source).toBe('network');
-    expect(result.config?.userPoolId).toBe('us-east-1_abc123');
+    expect(result.isPlaceholder).toBe(false);
+    expect(result.config?.userPoolId).toBe('us-east-1_RealPool99');
 
     const offlineResult = await loadRuntimeConfig(async () => {
       throw new Error('offline');
     }, storage);
     expect(offlineResult.source).toBe('cache');
-    expect(offlineResult.config?.userPoolClientId).toBe('client-xyz');
+    expect(offlineResult.isPlaceholder).toBe(false);
+    expect(offlineResult.config?.userPoolClientId).toBe('5abc123def456');
   });
 
-  it('returns unconfigured when offline and cache is empty', async () => {
+  it('detects placeholder / local Cognito IDs cleanly', () => {
+    expect(
+      isPlaceholderConfig({
+        region: 'us-east-1',
+        userPoolId: 'us-east-1_XXXX',
+        userPoolClientId: 'client-123',
+        apiBaseUrl: '/api/v1',
+      }),
+    ).toBe(true);
+    expect(
+      isPlaceholderConfig({
+        region: 'us-east-1',
+        userPoolId: 'us-east-1_aBcDeFg12',
+        userPoolClientId: '7k2m9p4q8r1s5t3v',
+        apiBaseUrl: '/api/v1',
+      }),
+    ).toBe(false);
+  });
+
+  it('returns unconfigured placeholder state when offline and cache is empty', async () => {
     const storage = makeMemoryStorage();
     const result = await loadRuntimeConfig(async () => {
       throw new Error('offline');
     }, storage);
-    expect(result).toEqual({ source: 'unconfigured', config: null });
+    expect(result).toEqual({
+      source: 'unconfigured',
+      config: null,
+      isPlaceholder: true,
+    });
   });
 });
