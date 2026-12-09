@@ -1,0 +1,26 @@
+{
+  "name": "@omni/cdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy",
+    "clean": "rm -rf dist cdk.out"
+  },
+  "dependencies": {
+    "@omni/shared": "workspace:*",
+    "aws-cdk-lib": "^2.190.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "aws-cdk": "^2.1010.0",
+    "esbuild": "^0.25.3",
+    "tsx": "^4.19.3"
+  }
+}
