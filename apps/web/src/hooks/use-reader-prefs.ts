@@ -48,11 +48,22 @@ export function useReaderPrefs() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const THEME_COLORS: Record<'light' | 'sepia' | 'dark', string> = {
+      light: '#241710',
+      sepia: '#2a1a11',
+      dark: '#110b08',
+    };
     const apply = () => {
       const effective = resolveEffectiveTheme(prefs.theme);
       root.classList.remove('theme-sepia', 'theme-dark');
       if (effective === 'sepia') root.classList.add('theme-sepia');
       if (effective === 'dark') root.classList.add('theme-dark');
+      const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="theme-color"]',
+      );
+      if (meta) {
+        meta.content = THEME_COLORS[effective];
+      }
     };
     apply();
 

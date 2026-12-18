@@ -298,27 +298,22 @@ export function PdfReader({
       className="flex flex-col h-full flex-1 min-w-0"
       style={{ backgroundColor: 'var(--omni-bg)' }}
     >
-      <header
-        className="min-h-12 px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0"
-        style={{
-          backgroundColor: 'var(--omni-surface)',
-          borderColor: 'var(--omni-border)',
-        }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to library"
-            className="md:hidden p-1.5 rounded-lg cursor-pointer"
-            style={{ backgroundColor: 'var(--omni-surface-muted)' }}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <span className="text-xs font-semibold truncate max-w-[180px] sm:max-w-[260px]">
-            {item.title}
-          </span>
-        </div>
+      <header className="omni-glass-bar omni-safe-top border-b shrink-0 z-20">
+        <div className="min-h-12 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to library"
+              className="omni-pressable md:hidden p-1.5 rounded-full cursor-pointer"
+              style={{ backgroundColor: 'var(--omni-surface-muted)' }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <span className="text-xs font-semibold truncate max-w-[180px] sm:max-w-[260px]">
+              {item.title}
+            </span>
+          </div>
 
         <div className="flex items-center gap-1 text-xs">
           <button
@@ -498,6 +493,7 @@ export function PdfReader({
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
+        </div>
         </div>
       </header>
 

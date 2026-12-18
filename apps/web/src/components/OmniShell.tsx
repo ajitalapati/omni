@@ -333,35 +333,35 @@ export function OmniShell({
       {/* Mobile top bar (hidden when reading full-screen on phone) */}
       {!mobileReadingOpen && (
         <header
-          className="md:hidden h-12 px-4 border-b flex items-center justify-between shrink-0"
+          className="md:hidden omni-glass-rail-bar omni-safe-top border-b shrink-0 z-20"
           style={{
-            backgroundColor: 'var(--omni-rail-bg)',
-            borderColor: 'var(--omni-rail-border)',
             color: 'var(--omni-rail-text)',
           }}
         >
-          <div className="flex items-center gap-2">
-            <div
-              className="h-7 w-7 rounded-lg border flex items-center justify-center"
-              style={{
-                backgroundColor: 'var(--omni-rail-surface)',
-                borderColor: 'var(--omni-rail-border)',
-                color: 'var(--omni-rail-active-fg)',
-              }}
-            >
-              <BookOpen className="h-3.5 w-3.5" />
+          <div className="h-12 px-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div
+                className="h-7 w-7 rounded-lg border flex items-center justify-center"
+                style={{
+                  backgroundColor: 'var(--omni-rail-surface)',
+                  borderColor: 'var(--omni-rail-border)',
+                  color: 'var(--omni-rail-active-fg)',
+                }}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+              </div>
+              <span className="omni-font-display font-semibold tracking-tight text-base">
+                Omni
+              </span>
             </div>
-            <span className="omni-font-display font-semibold tracking-tight text-base">
-              Omni
-            </span>
+            <SyncBadge
+              sync={sync}
+              isDemo={user.mode === 'demo'}
+              reauthRequired={reauthRequired}
+              onReauthClick={() => void signOut()}
+              onDarkRail
+            />
           </div>
-          <SyncBadge
-            sync={sync}
-            isDemo={user.mode === 'demo'}
-            reauthRequired={reauthRequired}
-            onReauthClick={() => void signOut()}
-            onDarkRail
-          />
         </header>
       )}
 
@@ -554,10 +554,8 @@ export function OmniShell({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-5 right-4 z-50 rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg"
+          className="omni-glass-dock omni-animate-in fixed bottom-24 md:bottom-5 right-4 z-50 rounded-full px-4 py-2 text-xs font-medium"
           style={{
-            backgroundColor: 'var(--omni-rail-bg)',
-            borderColor: 'var(--omni-rail-border)',
             color: 'var(--omni-rail-text)',
           }}
         >
@@ -568,17 +566,13 @@ export function OmniShell({
       {swUpdateWaiting && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-5 left-4 z-50 flex items-center gap-3 rounded-xl border px-4 py-2.5 text-xs shadow-lg"
-          style={{
-            backgroundColor: 'var(--omni-surface)',
-            borderColor: 'var(--omni-border)',
-          }}
+          className="omni-glass-sheet omni-animate-in fixed bottom-24 md:bottom-5 left-4 z-50 flex items-center gap-3 rounded-2xl border px-4 py-2.5 text-xs shadow-lg"
         >
           <span>New version of Omni available</span>
           <button
             type="button"
             onClick={onReloadForSwUpdate}
-            className="omni-btn-primary inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium cursor-pointer"
+            className="omni-btn-primary omni-pressable inline-flex items-center gap-1 rounded-full px-3 py-1 font-medium cursor-pointer"
           >
             <RefreshCw className="h-3 w-3" />
             Reload

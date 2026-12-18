@@ -14,11 +14,7 @@ export function TypographyPopover({
     <div
       role="dialog"
       aria-label="Typography and theme controls"
-      className="absolute right-3 top-12 z-40 w-72 rounded-xl border p-4 shadow-xl space-y-4 text-xs"
-      style={{
-        backgroundColor: 'var(--omni-surface)',
-        borderColor: 'var(--omni-border)',
-      }}
+      className="omni-glass-sheet omni-animate-in absolute right-3 top-full mt-1.5 z-40 w-72 rounded-2xl border p-4 shadow-xl space-y-4 text-xs"
     >
       <div>
         <div

@@ -50,6 +50,17 @@
     --omni-danger-bg: rgba(158, 59, 44, 0.1);
     --omni-danger-border: rgba(158, 59, 44, 0.3);
     --omni-danger-fg: #9e3b2c;
+
+    /* Liquid Glass tokens */
+    --omni-glass-bar-bg: rgba(255, 253, 249, 0.74);
+    --omni-glass-bar-border: rgba(200, 174, 142, 0.42);
+    --omni-glass-bar-highlight: rgba(255, 255, 255, 0.8);
+    --omni-glass-dock-bg: rgba(36, 23, 16, 0.78);
+    --omni-glass-dock-border: rgba(235, 208, 176, 0.2);
+    --omni-glass-dock-highlight: rgba(255, 248, 238, 0.24);
+    --omni-glass-dock-pill: rgba(235, 208, 176, 0.17);
+    --omni-glass-sheet-bg: rgba(255, 253, 249, 0.88);
+    --omni-glass-scrim: rgba(250, 247, 242, 0.72);
   }
 
   .theme-sepia {
@@ -91,6 +102,16 @@
     --omni-danger-bg: rgba(154, 52, 38, 0.11);
     --omni-danger-border: rgba(154, 52, 38, 0.32);
     --omni-danger-fg: #933124;
+
+    --omni-glass-bar-bg: rgba(249, 243, 232, 0.78);
+    --omni-glass-bar-border: rgba(185, 156, 119, 0.44);
+    --omni-glass-bar-highlight: rgba(255, 252, 245, 0.72);
+    --omni-glass-dock-bg: rgba(42, 26, 17, 0.8);
+    --omni-glass-dock-border: rgba(240, 213, 181, 0.2);
+    --omni-glass-dock-highlight: rgba(255, 246, 234, 0.22);
+    --omni-glass-dock-pill: rgba(240, 213, 181, 0.18);
+    --omni-glass-sheet-bg: rgba(249, 243, 232, 0.9);
+    --omni-glass-scrim: rgba(239, 227, 209, 0.76);
   }
 
   .theme-dark {
@@ -132,12 +153,24 @@
     --omni-danger-bg: rgba(217, 107, 92, 0.14);
     --omni-danger-border: rgba(217, 107, 92, 0.34);
     --omni-danger-fg: #f0a195;
+
+    --omni-glass-bar-bg: rgba(28, 19, 14, 0.74);
+    --omni-glass-bar-border: rgba(210, 166, 121, 0.18);
+    --omni-glass-bar-highlight: rgba(255, 244, 230, 0.14);
+    --omni-glass-dock-bg: rgba(24, 16, 12, 0.76);
+    --omni-glass-dock-border: rgba(235, 201, 161, 0.2);
+    --omni-glass-dock-highlight: rgba(255, 246, 234, 0.18);
+    --omni-glass-dock-pill: rgba(235, 201, 161, 0.16);
+    --omni-glass-sheet-bg: rgba(33, 23, 17, 0.88);
+    --omni-glass-scrim: rgba(22, 15, 11, 0.72);
   }
 
   html,
   body,
   #root {
     height: 100%;
+    height: 100dvh;
+    overscroll-behavior: none;
   }
 
   body {
@@ -153,6 +186,23 @@
       sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  header,
+  nav,
+  aside,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
 
   ::selection {
@@ -314,6 +364,130 @@
 
 .omni-animate-in {
   animation: omniFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes omniSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.omni-sheet-in {
+  animation: omniSheetUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* iOS Liquid Glass Surfaces */
+.omni-glass-bar {
+  background-color: var(--omni-glass-bar-bg);
+  border-color: var(--omni-glass-bar-border);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  box-shadow: inset 0 -1px 0 var(--omni-glass-bar-highlight);
+}
+
+.omni-glass-rail-bar {
+  background-color: color-mix(in srgb, var(--omni-rail-bg) 90%, transparent);
+  border-color: var(--omni-glass-dock-border);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: inset 0 -1px 0 rgba(255, 248, 238, 0.08);
+}
+
+.omni-glass-dock {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 248, 238, 0.1) 0%,
+      rgba(255, 248, 238, 0.02) 45%,
+      rgba(0, 0, 0, 0.08) 100%
+    ),
+    var(--omni-glass-dock-bg);
+  border: 1px solid var(--omni-glass-dock-border);
+  backdrop-filter: blur(30px) saturate(195%);
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
+  box-shadow:
+    inset 0 1px 0 var(--omni-glass-dock-highlight),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 14px 34px -10px rgba(20, 11, 6, 0.5),
+    0 3px 10px -2px rgba(20, 11, 6, 0.28);
+}
+
+.omni-glass-dock-pill {
+  background-color: var(--omni-glass-dock-pill);
+  box-shadow:
+    inset 0 1px 0 var(--omni-glass-dock-highlight),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.omni-glass-sheet {
+  background-color: var(--omni-glass-sheet-bg);
+  border-color: var(--omni-glass-bar-border);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 var(--omni-glass-bar-highlight),
+    0 -12px 40px -12px rgba(20, 11, 6, 0.35);
+}
+
+.omni-glass-scrim {
+  background: linear-gradient(
+    180deg,
+    var(--omni-glass-scrim) 0%,
+    transparent 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.omni-pressable {
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    opacity 150ms ease;
+}
+
+.omni-pressable:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.omni-safe-top {
+  padding-top: var(--omni-safe-top-offset);
+}
+
+:root {
+  --omni-safe-top-offset: env(safe-area-inset-top, 0px);
+}
+
+/* Extra breathing room under the iPhone Dynamic Island / camera cutout in standalone PWA mode */
+@media (display-mode: standalone) and (max-width: 767px) {
+  :root {
+    --omni-safe-top-offset: calc(
+      max(env(safe-area-inset-top, 0px), 1.25rem) + 0.35rem
+    );
+  }
+}
+
+.omni-reader-scroll {
+  padding-top: calc(4.5rem + var(--omni-safe-top-offset));
+}
+
+@media (min-width: 768px) {
+  .omni-reader-scroll {
+    padding-top: 2rem;
+  }
+}
+
+.omni-grabber {
+  width: 2.25rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--omni-border-strong);
+  opacity: 0.7;
 }
 
 /* Subtle warm scrollbars */

@@ -142,20 +142,24 @@ export function UploadPdfModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={() => !busy && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Upload PDF"
-        className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border p-5 shadow-xl"
+        className="omni-glass-sheet omni-sheet-in w-full sm:max-w-lg rounded-t-[26px] sm:rounded-2xl border px-5 pt-2.5 sm:pt-5 shadow-xl overflow-y-auto"
         style={{
-          backgroundColor: 'var(--omni-surface)',
-          borderColor: 'var(--omni-border)',
+          maxHeight: 'calc(100dvh - env(safe-area-inset-top, 0px) - 1.5rem)',
+          paddingBottom:
+            'max(1.25rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem))',
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sm:hidden flex justify-center pb-2.5">
+          <div className="omni-grabber" />
+        </div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <FileUp className="h-4 w-4" style={{ color: 'var(--omni-tan)' }} />

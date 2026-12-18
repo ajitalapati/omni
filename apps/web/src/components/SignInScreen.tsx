@@ -50,8 +50,13 @@ export function SignInScreen() {
 
   return (
     <div
-      className="omni-signin-backdrop min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ color: 'var(--omni-text)' }}
+      className="omni-signin-backdrop min-h-dvh flex items-center justify-center px-4"
+      style={{
+        color: 'var(--omni-text)',
+        paddingTop: 'max(2.5rem, calc(env(safe-area-inset-top, 0px) + 1rem))',
+        paddingBottom:
+          'max(2.5rem, calc(env(safe-area-inset-bottom, 0px) + 1rem))',
+      }}
     >
       <div
         className="omni-animate-in omni-card-shadow w-full max-w-md rounded-2xl border overflow-hidden"

@@ -90,7 +90,7 @@ export function LibraryList({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto divide-y pb-20 md:pb-4" style={{ borderColor: 'var(--omni-border)' }}>
+      <div className="flex-1 overflow-y-auto divide-y pb-28 md:pb-4" style={{ borderColor: 'var(--omni-border)' }}>
         {items.length === 0 ? (
           <div className="px-6 py-16 text-center space-y-2">
             <BookOpen

@@ -78,17 +78,21 @@ export function ArticleReader({
   const [livePercent, setLivePercent] = useState<number>(
     Math.round(item.progress?.percent ?? 0),
   );
+  const [chromeHidden, setChromeHidden] = useState(false);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const proseRef = useRef<HTMLDivElement | null>(null);
   const latestProgressRef = useRef<ReadingProgress | null>(null);
   const flushTimerRef = useRef<number | null>(null);
   const resumedItemRef = useRef<string | null>(null);
+  const lastScrollTopRef = useRef<number>(0);
 
   useEffect(() => {
     setLivePercent(Math.round(item.progress?.percent ?? 0));
     setShowPasteBox(false);
     setActionMessage(null);
+    setChromeHidden(false);
+    lastScrollTopRef.current = 0;
     resumedItemRef.current = null;
   }, [item.id, item.progress?.percent]);
 
@@ -239,6 +243,19 @@ export function ArticleReader({
     const prose = proseRef.current;
     if (!container || !prose) return;
 
+    const scrollTop = container.scrollTop;
+    const delta = scrollTop - lastScrollTopRef.current;
+    if (scrollTop < 32) {
+      if (chromeHidden) setChromeHidden(false);
+      lastScrollTopRef.current = scrollTop;
+    } else if (delta > 16 && !showTypography) {
+      if (!chromeHidden) setChromeHidden(true);
+      lastScrollTopRef.current = scrollTop;
+    } else if (delta < -12) {
+      if (chromeHidden) setChromeHidden(false);
+      lastScrollTopRef.current = scrollTop;
+    }
+
     const maxScroll = Math.max(
       1,
       container.scrollHeight - container.clientHeight,
@@ -365,152 +382,167 @@ export function ArticleReader({
 
   return (
     <div
-      className="flex flex-col h-full flex-1 min-w-0 relative"
-      style={{ backgroundColor: 'var(--omni-bg)' }}
+      className="flex flex-col h-full flex-1 min-w-0 relative overflow-hidden"
+      style={{ backgroundColor: 'var(--omni-surface)' }}
     >
+      {/* Subtle Dynamic Island / status-bar top glass scrim when mobile header hides */}
+      <div
+        aria-hidden="true"
+        className="md:hidden omni-glass-scrim omni-safe-top absolute top-0 inset-x-0 z-20 pointer-events-none"
+      />
+
       <header
-        className="h-12 px-3 sm:px-5 border-b flex items-center justify-between gap-2 shrink-0 relative"
-        style={{
-          backgroundColor: 'var(--omni-surface)',
-          borderColor: 'var(--omni-border)',
-        }}
+        className={`omni-glass-bar omni-safe-top absolute md:sticky top-0 inset-x-0 z-30 border-b shrink-0 transition-transform duration-300 ease-out md:translate-y-0 ${
+          chromeHidden && !showTypography
+            ? '-translate-y-full'
+            : 'translate-y-0'
+        }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to library"
-            className="md:hidden p-1.5 rounded-lg cursor-pointer"
-            style={{ backgroundColor: 'var(--omni-surface-muted)' }}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <span
-            className="text-xs truncate"
-            style={{ color: 'var(--omni-text-muted)' }}
-          >
-            {domain ?? 'Article'}
-          </span>
-          {livePercent > 0 && (
+        <div className="h-12 px-3 sm:px-5 flex items-center justify-between gap-2 relative">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to library"
+              className="omni-pressable md:hidden p-1.5 rounded-full cursor-pointer"
+              style={{ backgroundColor: 'var(--omni-surface-muted)' }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
             <span
-              className="text-[11px] font-mono rounded-full px-2 py-0.5"
-              style={{
-                backgroundColor: 'var(--omni-surface-muted)',
-                color: 'var(--omni-text-muted)',
-              }}
-            >
-              {livePercent}%
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1">
-          {item.sourceUrl && (
-            <a
-              href={item.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open original URL"
-              className="p-2 rounded-lg hover:opacity-75"
+              className="text-xs truncate"
               style={{ color: 'var(--omni-text-muted)' }}
-              title="Open original"
             >
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          )}
+              {domain ?? 'Article'}
+            </span>
+            {livePercent > 0 && (
+              <span
+                className="text-[11px] font-mono rounded-full px-2 py-0.5"
+                style={{
+                  backgroundColor: 'var(--omni-surface-muted)',
+                  color: 'var(--omni-text-muted)',
+                }}
+              >
+                {livePercent}%
+              </span>
+            )}
+          </div>
 
-          <button
-            type="button"
-            aria-label="Toggle bionic reading"
-            aria-pressed={prefs.bionicReading}
-            onClick={() =>
-              onUpdatePrefs({ bionicReading: !prefs.bionicReading })
-            }
-            className="px-2 py-1 rounded-lg border text-xs font-medium hover:opacity-85 cursor-pointer transition"
-            style={
-              prefs.bionicReading
-                ? {
-                    backgroundColor: 'var(--omni-accent-soft)',
-                    borderColor: 'var(--omni-accent-fg)',
-                    color: 'var(--omni-accent-fg)',
-                  }
-                : {
-                    borderColor: 'transparent',
-                    color: 'var(--omni-text-muted)',
-                  }
-            }
-            title="Toggle bionic reading"
-          >
-            <span className="font-bold">Bi</span>onic
-          </button>
+          <div className="flex items-center gap-1">
+            {item.sourceUrl && (
+              <a
+                href={item.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open original URL"
+                className="omni-pressable p-2 rounded-lg hover:opacity-75"
+                style={{ color: 'var(--omni-text-muted)' }}
+                title="Open original"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            )}
 
-          <button
-            type="button"
-            aria-label="Typography and theme"
-            onClick={() => setShowTypography((prev) => !prev)}
-            className="p-2 rounded-lg hover:opacity-75 cursor-pointer"
-            style={{
-              color: showTypography
-                ? 'var(--omni-accent-fg)'
-                : 'var(--omni-text-muted)',
-            }}
-            title="Typography & theme"
-          >
-            <Type className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              aria-label="Toggle bionic reading"
+              aria-pressed={prefs.bionicReading}
+              onClick={() =>
+                onUpdatePrefs({ bionicReading: !prefs.bionicReading })
+              }
+              className="omni-pressable px-2 py-1 rounded-full border text-xs font-medium hover:opacity-85 cursor-pointer transition"
+              style={
+                prefs.bionicReading
+                  ? {
+                      backgroundColor: 'var(--omni-accent-soft)',
+                      borderColor: 'var(--omni-accent-fg)',
+                      color: 'var(--omni-accent-fg)',
+                    }
+                  : {
+                      borderColor: 'transparent',
+                      color: 'var(--omni-text-muted)',
+                    }
+              }
+              title="Toggle bionic reading"
+            >
+              <span className="font-bold">Bi</span>onic
+            </button>
 
-          <button
-            type="button"
-            aria-label={
-              item.status === 'ARCHIVED' ? 'Unarchive item' : 'Archive item'
-            }
-            onClick={() =>
-              void onChangeStatus(
-                item.id,
-                item.status === 'ARCHIVED' ? 'READING' : 'ARCHIVED',
-              )
-            }
-            className="p-2 rounded-lg hover:opacity-75 cursor-pointer"
-            style={{
-              color:
-                item.status === 'ARCHIVED'
+            <button
+              type="button"
+              aria-label="Typography and theme"
+              onClick={() => setShowTypography((prev) => !prev)}
+              className="omni-pressable p-2 rounded-lg hover:opacity-75 cursor-pointer"
+              style={{
+                color: showTypography
                   ? 'var(--omni-accent-fg)'
                   : 'var(--omni-text-muted)',
-            }}
-            title={item.status === 'ARCHIVED' ? 'Move to Reading' : 'Archive'}
-          >
-            {item.status === 'ARCHIVED' ? (
-              <Check className="h-4 w-4" />
-            ) : (
-              <Archive className="h-4 w-4" />
-            )}
-          </button>
+              }}
+              title="Typography & theme"
+            >
+              <Type className="h-4 w-4" />
+            </button>
 
-          <button
-            type="button"
-            aria-label="Organize item"
-            onClick={() => onOpenMeta(item)}
-            className="p-2 rounded-lg hover:opacity-75 cursor-pointer"
-            style={{ color: 'var(--omni-text-muted)' }}
-            title="Edit title, collection, tags"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              aria-label={
+                item.status === 'ARCHIVED' ? 'Unarchive item' : 'Archive item'
+              }
+              onClick={() =>
+                void onChangeStatus(
+                  item.id,
+                  item.status === 'ARCHIVED' ? 'READING' : 'ARCHIVED',
+                )
+              }
+              className="omni-pressable p-2 rounded-lg hover:opacity-75 cursor-pointer"
+              style={{
+                color:
+                  item.status === 'ARCHIVED'
+                    ? 'var(--omni-accent-fg)'
+                    : 'var(--omni-text-muted)',
+              }}
+              title={item.status === 'ARCHIVED' ? 'Move to Reading' : 'Archive'}
+            >
+              {item.status === 'ARCHIVED' ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <Archive className="h-4 w-4" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-label="Organize item"
+              onClick={() => onOpenMeta(item)}
+              className="omni-pressable p-2 rounded-lg hover:opacity-75 cursor-pointer"
+              style={{ color: 'var(--omni-text-muted)' }}
+              title="Edit title, collection, tags"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+
+          {showTypography && (
+            <TypographyPopover
+              prefs={prefs}
+              onChange={onUpdatePrefs}
+              onClose={() => setShowTypography(false)}
+            />
+          )}
         </div>
-
-        {showTypography && (
-          <TypographyPopover
-            prefs={prefs}
-            onChange={onUpdatePrefs}
-            onClose={() => setShowTypography(false)}
-          />
-        )}
       </header>
 
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-5 sm:px-8 py-8 pb-24 md:pb-16"
+        onClick={(e) => {
+          if (!chromeHidden) return;
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('a, button, input, textarea, select')) return;
+          if (window.getSelection()?.toString()) return;
+          setChromeHidden(false);
+        }}
+        className="omni-reader-scroll flex-1 overflow-y-auto px-5 sm:px-8 pb-24 md:pb-16"
         style={{ backgroundColor: 'var(--omni-surface)' }}
       >
         <div className={`mx-auto omni-animate-in ${WIDTH_CLASS_MAP[prefs.contentWidth]}`}>
