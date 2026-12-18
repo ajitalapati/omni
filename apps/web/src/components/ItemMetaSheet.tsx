@@ -98,7 +98,9 @@ export function ItemMetaSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold">Organize Item</h3>
+          <h3 className="omni-font-display text-lg font-semibold">
+            Organize Item
+          </h3>
           <button
             type="button"
             aria-label="Close"
@@ -256,7 +258,11 @@ export function ItemMetaSheet({
                 await onDelete(item.id);
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-500/10 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition hover:opacity-80"
+              style={{
+                color: 'var(--omni-danger-fg)',
+                backgroundColor: 'var(--omni-danger-bg)',
+              }}
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete
@@ -265,14 +271,13 @@ export function ItemMetaSheet({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border px-3.5 py-2 text-xs cursor-pointer"
-                style={{ borderColor: 'var(--omni-border)' }}
+                className="omni-btn-secondary rounded-lg px-3.5 py-2 text-xs cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-slate-900 text-white px-4 py-2 text-xs font-medium hover:bg-slate-800 cursor-pointer"
+                className="omni-btn-primary rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer"
               >
                 Save Changes
               </button>

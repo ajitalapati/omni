@@ -22,6 +22,7 @@ import type { OmniApiClient } from '../api/client';
 import { omniDb } from '../db/omni-db';
 import { getDeviceId } from '../lib/device';
 import { extractDomain } from '../lib/format';
+import { applyBionicFormatting } from '../lib/bionic';
 import { manualContentToHtml, sanitizeReaderHtml } from '../lib/sanitize-preview';
 import { TypographyPopover } from './TypographyPopover';
 
@@ -162,6 +163,13 @@ export function ArticleReader({
     () => (html ? sanitizeReaderHtml(html) : null),
     [html],
   );
+
+  const renderedHtml = useMemo(() => {
+    if (!sanitizedHtml) return null;
+    return prefs.bionicReading
+      ? applyBionicFormatting(sanitizedHtml)
+      : sanitizedHtml;
+  }, [prefs.bionicReading, sanitizedHtml]);
 
   // Resume scroll position at saved semantic data-omni-block index once rendered.
   useEffect(() => {
@@ -413,6 +421,31 @@ export function ArticleReader({
 
           <button
             type="button"
+            aria-label="Toggle bionic reading"
+            aria-pressed={prefs.bionicReading}
+            onClick={() =>
+              onUpdatePrefs({ bionicReading: !prefs.bionicReading })
+            }
+            className="px-2 py-1 rounded-lg border text-xs font-medium hover:opacity-85 cursor-pointer transition"
+            style={
+              prefs.bionicReading
+                ? {
+                    backgroundColor: 'var(--omni-accent-soft)',
+                    borderColor: 'var(--omni-accent-fg)',
+                    color: 'var(--omni-accent-fg)',
+                  }
+                : {
+                    borderColor: 'transparent',
+                    color: 'var(--omni-text-muted)',
+                  }
+            }
+            title="Toggle bionic reading"
+          >
+            <span className="font-bold">Bi</span>onic
+          </button>
+
+          <button
+            type="button"
             aria-label="Typography and theme"
             onClick={() => setShowTypography((prev) => !prev)}
             className="p-2 rounded-lg hover:opacity-75 cursor-pointer"
@@ -478,10 +511,17 @@ export function ArticleReader({
         ref={scrollContainerRef}
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto px-5 sm:px-8 py-8 pb-24 md:pb-16"
+        style={{ backgroundColor: 'var(--omni-surface)' }}
       >
-        <div className={`mx-auto ${WIDTH_CLASS_MAP[prefs.contentWidth]}`}>
-          <header className="mb-8 space-y-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+        <div className={`mx-auto omni-animate-in ${WIDTH_CLASS_MAP[prefs.contentWidth]}`}>
+          <header
+            className="mb-8 pb-6 border-b space-y-2.5"
+            style={{ borderColor: 'var(--omni-border)' }}
+          >
+            <h1
+              data-font={prefs.fontFamily}
+              className="omni-reader-title text-2xl sm:text-[32px] font-semibold leading-[1.18]"
+            >
               {item.title}
             </h1>
             <div
@@ -506,11 +546,14 @@ export function ArticleReader({
             <div
               className="rounded-2xl border p-6 text-center space-y-3"
               style={{
-                backgroundColor: 'var(--omni-surface)',
+                backgroundColor: 'var(--omni-bg)',
                 borderColor: 'var(--omni-border)',
               }}
             >
-              <Loader2 className="h-6 w-6 mx-auto animate-spin text-sky-500" />
+              <Loader2
+                className="h-6 w-6 mx-auto animate-spin"
+                style={{ color: 'var(--omni-tan)' }}
+              />
               <h2 className="text-sm font-semibold">
                 Extracting clean article…
               </h2>
@@ -551,12 +594,15 @@ export function ArticleReader({
             <div
               className="rounded-2xl border p-6 space-y-4"
               style={{
-                backgroundColor: 'var(--omni-surface)',
+                backgroundColor: 'var(--omni-bg)',
                 borderColor: 'var(--omni-border)',
               }}
             >
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                <AlertTriangle
+                  className="h-5 w-5 shrink-0 mt-0.5"
+                  style={{ color: 'var(--omni-tan)' }}
+                />
                 <div className="space-y-1">
                   <h2 className="text-base font-semibold">
                     Clean reader extraction unavailable
@@ -590,7 +636,7 @@ export function ArticleReader({
                     href={item.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white px-4 py-2 text-xs font-medium hover:bg-slate-800"
+                    className="omni-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     Open Original
@@ -688,7 +734,7 @@ export function ArticleReader({
                 <button
                   type="submit"
                   disabled={actionBusy}
-                  className="rounded-lg bg-slate-900 text-white px-4 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+                  className="omni-btn-primary rounded-lg px-4 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {actionBusy ? 'Saving…' : 'Save Reader Copy'}
                 </button>
@@ -715,16 +761,17 @@ export function ArticleReader({
             </div>
           )}
 
-          {sanitizedHtml && (
+          {renderedHtml && (
             <div
               ref={proseRef}
               data-font={prefs.fontFamily}
+              data-bionic={prefs.bionicReading ? 'true' : undefined}
               className="omni-reader-prose"
               style={{
                 fontSize: `${prefs.fontSizePx}px`,
                 lineHeight: prefs.lineHeight,
               }}
-              dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+              dangerouslySetInnerHTML={{ __html: renderedHtml }}
             />
           )}
         </div>

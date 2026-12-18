@@ -335,21 +335,32 @@ export function OmniShell({
         <header
           className="md:hidden h-12 px-4 border-b flex items-center justify-between shrink-0"
           style={{
-            backgroundColor: 'var(--omni-surface)',
-            borderColor: 'var(--omni-border)',
+            backgroundColor: 'var(--omni-rail-bg)',
+            borderColor: 'var(--omni-rail-border)',
+            color: 'var(--omni-rail-text)',
           }}
         >
           <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-slate-900 text-sky-300 flex items-center justify-center">
+            <div
+              className="h-7 w-7 rounded-lg border flex items-center justify-center"
+              style={{
+                backgroundColor: 'var(--omni-rail-surface)',
+                borderColor: 'var(--omni-rail-border)',
+                color: 'var(--omni-rail-active-fg)',
+              }}
+            >
               <BookOpen className="h-3.5 w-3.5" />
             </div>
-            <span className="font-semibold tracking-tight text-sm">Omni</span>
+            <span className="omni-font-display font-semibold tracking-tight text-base">
+              Omni
+            </span>
           </div>
           <SyncBadge
             sync={sync}
             isDemo={user.mode === 'demo'}
             reauthRequired={reauthRequired}
             onReauthClick={() => void signOut()}
+            onDarkRail
           />
         </header>
       )}
@@ -438,29 +449,30 @@ export function OmniShell({
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <div
-                className="h-14 w-14 rounded-2xl border flex items-center justify-center mb-4"
+                className="h-16 w-16 rounded-2xl border flex items-center justify-center mb-5 omni-card-shadow"
                 style={{
                   backgroundColor: 'var(--omni-surface)',
                   borderColor: 'var(--omni-border)',
+                  color: 'var(--omni-tan)',
                 }}
               >
-                <BookOpen className="h-6 w-6 opacity-60" />
+                <BookOpen className="h-7 w-7" />
               </div>
-              <h2 className="text-lg font-semibold tracking-tight">
+              <h2 className="omni-font-display text-2xl font-semibold tracking-tight">
                 Select an article or PDF to read
               </h2>
               <p
-                className="mt-1.5 text-sm max-w-sm"
+                className="mt-2 text-sm max-w-sm leading-relaxed"
                 style={{ color: 'var(--omni-text-muted)' }}
               >
                 Your reading progress, themes, and pinned PDFs stay available
                 offline across phone and laptop.
               </p>
-              <div className="mt-5 flex gap-2.5">
+              <div className="mt-6 flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => setAddUrlOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white px-4 py-2 text-xs font-medium hover:bg-slate-800 cursor-pointer"
+                  className="omni-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Save URL
@@ -471,11 +483,7 @@ export function OmniShell({
                     setSharedPdfFile(null);
                     setUploadPdfOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-medium cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--omni-surface)',
-                    borderColor: 'var(--omni-border)',
-                  }}
+                  className="omni-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium cursor-pointer"
                 >
                   <FileUp className="h-3.5 w-3.5" />
                   Upload PDF
@@ -546,7 +554,12 @@ export function OmniShell({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-5 right-4 z-50 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-medium shadow-lg"
+          className="fixed bottom-20 md:bottom-5 right-4 z-50 rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg"
+          style={{
+            backgroundColor: 'var(--omni-rail-bg)',
+            borderColor: 'var(--omni-rail-border)',
+            color: 'var(--omni-rail-text)',
+          }}
         >
           {toast}
         </div>
@@ -565,7 +578,7 @@ export function OmniShell({
           <button
             type="button"
             onClick={onReloadForSwUpdate}
-            className="inline-flex items-center gap-1 rounded-md bg-slate-900 text-white px-2.5 py-1 font-medium cursor-pointer"
+            className="omni-btn-primary inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium cursor-pointer"
           >
             <RefreshCw className="h-3 w-3" />
             Reload

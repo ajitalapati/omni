@@ -158,8 +158,8 @@ export function UploadPdfModal({
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <FileUp className="h-4 w-4 text-violet-500" />
-            <h3 className="text-base font-semibold">Upload PDF</h3>
+            <FileUp className="h-4 w-4" style={{ color: 'var(--omni-tan)' }} />
+            <h3 className="omni-font-display text-lg font-semibold">Upload PDF</h3>
           </div>
           <button
             type="button"
@@ -182,13 +182,11 @@ export function UploadPdfModal({
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`rounded-xl border-2 border-dashed p-6 text-center transition cursor-pointer ${
-              dragging ? 'border-sky-500 bg-sky-500/10' : ''
-            }`}
+            className="rounded-xl border-2 border-dashed p-6 text-center transition cursor-pointer"
             style={{
-              borderColor: dragging ? undefined : 'var(--omni-border)',
+              borderColor: dragging ? 'var(--omni-tan)' : 'var(--omni-border)',
               backgroundColor: dragging
-                ? undefined
+                ? 'var(--omni-accent-soft)'
                 : 'var(--omni-surface-muted)',
             }}
           >
@@ -201,7 +199,10 @@ export function UploadPdfModal({
             />
             {file ? (
               <div className="flex items-center justify-center gap-3 text-left">
-                <FileText className="h-7 w-7 text-violet-500 shrink-0" />
+                <FileText
+                  className="h-7 w-7 shrink-0"
+                  style={{ color: 'var(--omni-pdf-fg)' }}
+                />
                 <div className="min-w-0">
                   <div className="text-sm font-medium truncate">
                     {file.name}
@@ -310,7 +311,7 @@ export function UploadPdfModal({
               onChange={(e) => setPinOffline(e.target.checked)}
               disabled={busy}
             />
-            <Pin className="h-3.5 w-3.5 text-emerald-500" />
+            <Pin className="h-3.5 w-3.5" style={{ color: 'var(--omni-ok-fg)' }} />
             Pin offline immediately (exempt from 250 MB LRU eviction)
           </label>
 
@@ -331,8 +332,11 @@ export function UploadPdfModal({
                 style={{ backgroundColor: 'var(--omni-border)' }}
               >
                 <div
-                  className="h-full bg-violet-500 transition-all"
-                  style={{ width: `${progress}%` }}
+                  className="h-full transition-all"
+                  style={{
+                    width: `${progress}%`,
+                    backgroundColor: 'var(--omni-tan)',
+                  }}
                 />
               </div>
             </div>
@@ -341,7 +345,12 @@ export function UploadPdfModal({
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400"
+              className="rounded-lg border px-3 py-2 text-xs"
+              style={{
+                backgroundColor: 'var(--omni-danger-bg)',
+                borderColor: 'var(--omni-danger-border)',
+                color: 'var(--omni-danger-fg)',
+              }}
             >
               {error}
             </div>
@@ -352,15 +361,14 @@ export function UploadPdfModal({
               type="button"
               disabled={busy}
               onClick={onClose}
-              className="rounded-lg border px-4 py-2 text-sm cursor-pointer"
-              style={{ borderColor: 'var(--omni-border)' }}
+              className="omni-btn-secondary rounded-lg px-4 py-2 text-sm cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!file || busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white px-4 py-2 text-sm font-medium hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              className="omni-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
             >
               {stage === 'done' ? (
                 <CheckCircle2 className="h-4 w-4" />

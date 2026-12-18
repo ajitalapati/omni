@@ -35,6 +35,7 @@ export const readerPrefsSchema = z.object({
   contentWidth: z.enum(['narrow', 'medium', 'wide']).default('medium'),
   theme: z.enum(['light', 'sepia', 'dark', 'system']).default('system'),
   pdfInvertDarkMode: z.boolean().default(false),
+  bionicReading: z.boolean().default(false),
 });
 export type ReaderPrefs = z.infer<typeof readerPrefsSchema>;
 

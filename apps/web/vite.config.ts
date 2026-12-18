@@ -26,8 +26,8 @@ export default defineConfig({
         short_name: 'Omni',
         description:
           'Offline-capable reading library for saved articles and PDFs.',
-        theme_color: '#0f172a',
-        background_color: '#fafaf9',
+        theme_color: '#241710',
+        background_color: '#faf7f2',
         display: 'standalone',
         start_url: '/',
         scope: '/',

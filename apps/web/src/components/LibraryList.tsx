@@ -53,9 +53,11 @@ export function LibraryList({
         }}
       >
         <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <h2 className="omni-font-display text-xl font-semibold tracking-tight">
+            {title}
+          </h2>
           <span
-            className="text-xs font-medium"
+            className="text-xs font-mono"
             style={{ color: 'var(--omni-text-muted)' }}
           >
             {items.length} {items.length === 1 ? 'item' : 'items'}
@@ -73,11 +75,7 @@ export function LibraryList({
             placeholder="Search titles, authors, sites, tags…"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded-lg border pl-9 pr-8 py-1.5 text-sm outline-none focus:ring-2 focus:ring-sky-500/30"
-            style={{
-              backgroundColor: 'var(--omni-bg)',
-              borderColor: 'var(--omni-border)',
-            }}
+            className="omni-input w-full rounded-lg pl-9 pr-8 py-1.5 text-sm outline-none"
           />
           {searchQuery && (
             <button
@@ -128,12 +126,21 @@ export function LibraryList({
                     ? 'var(--omni-surface-muted)'
                     : 'transparent',
                   borderColor: 'var(--omni-border)',
+                  boxShadow: active
+                    ? 'inset 3px 0 0 var(--omni-tan)'
+                    : undefined,
                 }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--omni-text-muted)' }}>
                     {item.type === 'PDF' ? (
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                      <span
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold"
+                        style={{
+                          backgroundColor: 'var(--omni-pdf-bg)',
+                          color: 'var(--omni-pdf-fg)',
+                        }}
+                      >
                         <FileText className="h-3 w-3" />
                         PDF
                       </span>
@@ -146,13 +153,19 @@ export function LibraryList({
 
                     {item.extractionStatus === 'PENDING' ||
                     item.extractionStatus === 'EXTRACTING' ? (
-                      <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400">
+                      <span
+                        className="inline-flex items-center gap-1"
+                        style={{ color: 'var(--omni-accent-fg)' }}
+                      >
                         <Loader2 className="h-3 w-3 animate-spin" />
                         Extracting
                       </span>
                     ) : item.extractionStatus === 'FALLBACK' ||
                       item.extractionStatus === 'FAILED' ? (
-                      <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                      <span
+                        className="inline-flex items-center gap-1"
+                        style={{ color: 'var(--omni-warn-fg)' }}
+                      >
                         <AlertTriangle className="h-3 w-3" />
                         Fallback
                       </span>
@@ -160,7 +173,8 @@ export function LibraryList({
 
                     {isPinned && (
                       <span
-                        className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400"
+                        className="inline-flex items-center gap-0.5"
+                        style={{ color: 'var(--omni-ok-fg)' }}
                         title="Pinned offline"
                       >
                         <Pin className="h-3 w-3" />
@@ -260,8 +274,11 @@ export function LibraryList({
                       style={{ backgroundColor: 'var(--omni-border)' }}
                     >
                       <div
-                        className="h-full rounded-full bg-sky-500"
-                        style={{ width: `${Math.min(100, progressPct)}%` }}
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.min(100, progressPct)}%`,
+                          backgroundColor: 'var(--omni-tan)',
+                        }}
                       />
                     </div>
                     <span

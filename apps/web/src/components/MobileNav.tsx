@@ -98,7 +98,7 @@ export function MobileNav({
           aria-label="Add URL or PDF"
           className="flex flex-col items-center justify-center py-1 text-[11px] gap-0.5 cursor-pointer"
         >
-          <span className="h-8 w-8 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-sm">
+          <span className="omni-btn-primary h-8 w-8 rounded-full flex items-center justify-center shadow-sm">
             <Plus className="h-4 w-4" />
           </span>
         </button>
@@ -237,7 +237,7 @@ export function MobileNav({
                     />
                     <button
                       type="submit"
-                      className="rounded-lg bg-slate-900 text-white px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1"
+                      className="omni-btn-primary rounded-lg px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1"
                     >
                       <FolderPlus className="h-3.5 w-3.5" />
                       Add

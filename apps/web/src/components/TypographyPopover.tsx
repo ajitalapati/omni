@@ -1,5 +1,5 @@
 import type { ReaderPrefs } from '@omni/shared';
-import { Minus, Plus, Sun, Moon, BookMarked } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 
 export function TypographyPopover({
   prefs,
@@ -30,16 +30,16 @@ export function TypographyPopover({
         <div className="grid grid-cols-3 gap-1.5">
           {(
             [
-              { id: 'light', label: 'Light', icon: Sun },
-              { id: 'sepia', label: 'Sepia', icon: BookMarked },
-              { id: 'dark', label: 'Dark', icon: Moon },
+              { id: 'light', label: 'Light', swatch: '#faf7f2' },
+              { id: 'sepia', label: 'Sepia', swatch: '#e5d4bc' },
+              { id: 'dark', label: 'Dark', swatch: '#241710' },
             ] as const
-          ).map(({ id, label, icon: Icon }) => (
+          ).map(({ id, label, swatch }) => (
             <button
               key={id}
               type="button"
               onClick={() => onChange({ theme: id })}
-              className="flex items-center justify-center gap-1 rounded-lg border py-1.5 font-medium cursor-pointer"
+              className="flex items-center justify-center gap-1.5 rounded-lg border py-1.5 font-medium cursor-pointer transition"
               style={
                 prefs.theme === id
                   ? {
@@ -50,7 +50,13 @@ export function TypographyPopover({
                   : { borderColor: 'var(--omni-border)' }
               }
             >
-              <Icon className="h-3.5 w-3.5" />
+              <span
+                className="h-3 w-3 rounded-full border shrink-0"
+                style={{
+                  backgroundColor: swatch,
+                  borderColor: 'var(--omni-border-strong)',
+                }}
+              />
               {label}
             </button>
           ))}
@@ -186,6 +192,49 @@ export function TypographyPopover({
               </button>
             ))}
           </div>
+        </div>
+
+        <div
+          className="pt-2.5 border-t flex items-center justify-between gap-3"
+          style={{ borderColor: 'var(--omni-border)' }}
+        >
+          <div>
+            <div className="font-medium">Bionic reading</div>
+            <div
+              className="text-[11px]"
+              style={{ color: 'var(--omni-text-muted)' }}
+            >
+              Bold word prefixes for faster scanning
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-label="Bionic reading"
+            aria-checked={prefs.bionicReading}
+            onClick={() => onChange({ bionicReading: !prefs.bionicReading })}
+            className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition cursor-pointer"
+            style={{
+              backgroundColor: prefs.bionicReading
+                ? 'var(--omni-accent)'
+                : 'var(--omni-surface-muted)',
+              borderColor: prefs.bionicReading
+                ? 'var(--omni-accent)'
+                : 'var(--omni-border-strong)',
+            }}
+          >
+            <span
+              className="inline-block h-3.5 w-3.5 rounded-full transition-transform"
+              style={{
+                backgroundColor: prefs.bionicReading
+                  ? 'var(--omni-accent-on)'
+                  : 'var(--omni-surface)',
+                transform: prefs.bionicReading
+                  ? 'translateX(17px)'
+                  : 'translateX(2px)',
+              }}
+            />
+          </button>
         </div>
       </div>
 

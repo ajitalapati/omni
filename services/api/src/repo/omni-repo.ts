@@ -361,6 +361,10 @@ export class DynamoOmniRepo implements OmniRepo {
         readerPrefsPatch.pdfInvertDarkMode ??
         existing?.readerPrefs?.pdfInvertDarkMode ??
         false,
+      bionicReading:
+        readerPrefsPatch.bionicReading ??
+        existing?.readerPrefs?.bionicReading ??
+        false,
     };
 
     const profile: UserProfile = {

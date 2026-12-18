@@ -223,6 +223,10 @@ export class InMemoryOmniRepo implements OmniRepo {
           readerPrefsPatch.pdfInvertDarkMode ??
           existing?.readerPrefs.pdfInvertDarkMode ??
           false,
+        bionicReading:
+          readerPrefsPatch.bionicReading ??
+          existing?.readerPrefs.bionicReading ??
+          false,
       },
       storageBytesUsed: existing?.storageBytesUsed ?? 0,
       updatedAt: now,
