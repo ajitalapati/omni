@@ -93,7 +93,6 @@ export class ApiConstruct extends Construct {
       architecture: lambda.Architecture.ARM_64,
       memorySize: 1024,
       timeout: Duration.seconds(30),
-      reservedConcurrentExecutions: 5,
       entry: path.join(REPO_ROOT, 'services/api/src/handlers/url-ingest.ts'),
       handler: 'handler',
       logGroup: urlIngestLogGroup,
@@ -120,6 +119,7 @@ export class ApiConstruct extends Construct {
     this.urlIngestFn.addEventSource(
       new SqsEventSource(props.ingestQueue, {
         batchSize: 1,
+        maxConcurrency: 5,
         reportBatchItemFailures: true,
       }),
     );

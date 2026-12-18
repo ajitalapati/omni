@@ -49,12 +49,5 @@ export class AuthConstruct extends Construct {
       enableTokenRevocation: true,
       preventUserExistenceErrors: true,
     });
-
-    const cfnClient = this.userPoolClient.node
-      .defaultChild as cognito.CfnUserPoolClient;
-    cfnClient.explicitAuthFlows = [
-      'ALLOW_USER_SRP_AUTH',
-      'ALLOW_REFRESH_TOKEN_AUTH',
-    ];
   }
 }

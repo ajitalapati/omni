@@ -56,7 +56,7 @@ describe('OmniStack CDK assertions', () => {
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       ClientName: 'omni-web-prod',
       GenerateSecret: false,
-      ExplicitAuthFlows: Match.arrayWith(['ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH']),
+      ExplicitAuthFlows: ['ALLOW_USER_SRP_AUTH'],
       AccessTokenValidity: 60,
       IdTokenValidity: 60,
       RefreshTokenValidity: 43200,
@@ -209,12 +209,14 @@ describe('OmniStack CDK assertions', () => {
       Architectures: ['arm64'],
       MemorySize: 1024,
       Timeout: 30,
-      ReservedConcurrentExecutions: 5,
     });
 
     template.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
       BatchSize: 1,
       FunctionResponseTypes: ['ReportBatchItemFailures'],
+      ScalingConfig: {
+        MaximumConcurrency: 5,
+      },
     });
 
     template.hasResourceProperties('AWS::Logs::LogGroup', {
