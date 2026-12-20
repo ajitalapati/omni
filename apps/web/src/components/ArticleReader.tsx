@@ -86,15 +86,20 @@ export function ArticleReader({
   const flushTimerRef = useRef<number | null>(null);
   const resumedItemRef = useRef<string | null>(null);
   const lastScrollTopRef = useRef<number>(0);
+  const progressRef = useRef(item.progress);
+  progressRef.current = item.progress;
 
+  // Reset reader session only when opening a different item. Progress saves
+  // update item.progress while the user is reading and must not re-resume,
+  // unhide chrome, or rewrite the current scroll position.
   useEffect(() => {
-    setLivePercent(Math.round(item.progress?.percent ?? 0));
+    setLivePercent(Math.round(progressRef.current?.percent ?? 0));
     setShowPasteBox(false);
     setActionMessage(null);
     setChromeHidden(false);
     lastScrollTopRef.current = 0;
     resumedItemRef.current = null;
-  }, [item.id, item.progress?.percent]);
+  }, [item.id]);
 
   // Load article HTML from IndexedDB first, then fetch from S3 presigned URL if missing/stale.
   useEffect(() => {
@@ -176,11 +181,14 @@ export function ArticleReader({
   }, [prefs.bionicReading, sanitizedHtml]);
 
   // Resume scroll position at saved semantic data-omni-block index once rendered.
+  // Intentionally keyed only by item identity + body: later progress writes from
+  // this session must not call scrollIntoView again.
   useEffect(() => {
     if (!sanitizedHtml || resumedItemRef.current === item.id) return;
     resumedItemRef.current = item.id;
 
-    const anchorIndex = item.progress?.anchorIndex;
+    const progress = progressRef.current;
+    const anchorIndex = progress?.anchorIndex;
     const container = scrollContainerRef.current;
     const prose = proseRef.current;
     if (!container || !prose) return;
@@ -196,21 +204,16 @@ export function ArticleReader({
     }
 
     if (
-      typeof item.progress?.scrollRatio === 'number' &&
-      item.progress.scrollRatio > 0
+      typeof progress?.scrollRatio === 'number' &&
+      progress.scrollRatio > 0
     ) {
       const maxScroll = Math.max(
         0,
         container.scrollHeight - container.clientHeight,
       );
-      container.scrollTop = Math.round(maxScroll * item.progress.scrollRatio);
+      container.scrollTop = Math.round(maxScroll * progress.scrollRatio);
     }
-  }, [
-    item.id,
-    item.progress?.anchorIndex,
-    item.progress?.scrollRatio,
-    sanitizedHtml,
-  ]);
+  }, [item.id, sanitizedHtml]);
 
   const flushProgress = useCallback(() => {
     if (flushTimerRef.current !== null) {

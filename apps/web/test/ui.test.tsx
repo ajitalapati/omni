@@ -27,6 +27,9 @@ describe('Omni PWA UI components', () => {
     expect(
       await screen.findByText(/Zero-Idle Serverless Architecture/i),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText(/Syncing/i)).not.toBeInTheDocument();
+    });
 
     // Instant local search filters items by keyword
     const searchInput = screen.getByLabelText(/search library/i);
@@ -114,6 +117,91 @@ describe('Omni PWA UI components', () => {
     ).toBeInTheDocument();
   });
 
+  it('does not re-resume article scroll when saved progress updates mid-read', async () => {
+    const api = new MockDemoApiClient();
+    const syncRes = await api.sync({});
+    const readyChange = syncRes.changes.find(
+      (c) =>
+        c.entityType === 'ITEM' &&
+        c.entity.extractionStatus === 'READY' &&
+        c.entity.type === 'URL',
+    );
+    expect(readyChange?.entityType).toBe('ITEM');
+    if (!readyChange || readyChange.entityType !== 'ITEM') return;
+
+    const item = {
+      ...readyChange.entity,
+      progress: {
+        percent: 20,
+        anchorIndex: 2,
+        scrollRatio: 0.2,
+        updatedAt: '2026-12-18T00:00:00.000Z',
+        deviceId: 'test-phone',
+      },
+    };
+
+    await omniDb.articleBodies.put({
+      itemId: item.id,
+      html: '<p>Opening paragraph for resume test.</p><p>Second block stays put while reading.</p><p>Third block is the saved anchor.</p>',
+      contentHash: item.contentHash ?? null,
+      cachedAt: new Date().toISOString(),
+      sizeBytes: 128,
+    });
+
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+    const { rerender } = render(
+      <ArticleReader
+        item={item}
+        api={api}
+        online={false}
+        prefs={readerPrefsSchema.parse({})}
+        onUpdatePrefs={vi.fn()}
+        onSaveProgress={vi.fn(async () => undefined)}
+        onChangeStatus={vi.fn(async () => undefined)}
+        onOpenMeta={vi.fn()}
+        onBack={vi.fn()}
+        onItemUpdated={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Third block is the saved anchor/i),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(scrollIntoView).toHaveBeenCalled();
+    });
+    const resumeCalls = scrollIntoView.mock.calls.length;
+
+    rerender(
+      <ArticleReader
+        item={{
+          ...item,
+          progress: {
+            percent: 64,
+            anchorIndex: 1,
+            scrollRatio: 0.64,
+            updatedAt: '2026-12-18T00:00:03.000Z',
+            deviceId: 'test-phone',
+          },
+        }}
+        api={api}
+        online={false}
+        prefs={readerPrefsSchema.parse({})}
+        onUpdatePrefs={vi.fn()}
+        onSaveProgress={vi.fn(async () => undefined)}
+        onChangeStatus={vi.fn(async () => undefined)}
+        onOpenMeta={vi.fn()}
+        onBack={vi.fn()}
+        onItemUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Block #1/i)).toBeInTheDocument();
+    expect(scrollIntoView.mock.calls.length).toBe(resumeCalls);
+  });
+
   it('allows adding a new URL from the Quick Add modal in Demo Mode', async () => {
     render(<App disableAutoDemo />);
 
@@ -121,6 +209,9 @@ describe('Omni PWA UI components', () => {
       await screen.findByRole('button', { name: /try demo mode/i }),
     );
     await screen.findByText(/Zero-Idle Serverless Architecture/i);
+    await waitFor(() => {
+      expect(screen.queryByText(/Syncing/i)).not.toBeInTheDocument();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /^add url$/i }));
     fireEvent.change(screen.getByLabelText(/^url$/i), {
