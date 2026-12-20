@@ -19,6 +19,14 @@ export function useSync(): SyncState {
   const online = useOnlineStatus();
   const [syncing, setSyncing] = useState(false);
   const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const pendingCount = useLiveQuery(() => omniDb.outbox.count(), [], 0);
   const lastSyncMeta = useLiveQuery(
@@ -51,7 +59,9 @@ export function useSync(): SyncState {
       return result;
     } finally {
       inFlightRef.current = false;
-      setSyncing(false);
+      if (mountedRef.current) {
+        setSyncing(false);
+      }
     }
   }, [api, markReauthRequired, online, user]);
 

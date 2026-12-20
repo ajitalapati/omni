@@ -27,6 +27,9 @@ describe('Omni PWA UI components', () => {
     expect(
       await screen.findByText(/Zero-Idle Serverless Architecture/i),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText(/Syncing/i)).not.toBeInTheDocument();
+    });
 
     // Instant local search filters items by keyword
     const searchInput = screen.getByLabelText(/search library/i);
@@ -206,6 +209,9 @@ describe('Omni PWA UI components', () => {
       await screen.findByRole('button', { name: /try demo mode/i }),
     );
     await screen.findByText(/Zero-Idle Serverless Architecture/i);
+    await waitFor(() => {
+      expect(screen.queryByText(/Syncing/i)).not.toBeInTheDocument();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /^add url$/i }));
     fireEvent.change(screen.getByLabelText(/^url$/i), {
