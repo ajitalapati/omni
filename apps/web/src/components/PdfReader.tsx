@@ -70,13 +70,18 @@ export function PdfReader({
   const latestProgressRef = useRef<ReadingProgress | null>(null);
   const flushTimerRef = useRef<number | null>(null);
   const restoredScrollRef = useRef(false);
+  const progressRef = useRef(item.progress);
+  progressRef.current = item.progress;
 
+  // Restore page only when opening a different PDF. Progress flushes update
+  // item.progress.page / pageScrollOffset during reading and must not reset
+  // the current page or re-apply the saved scroll offset.
   useEffect(() => {
-    const startPage = Math.max(1, item.progress?.page ?? 1);
+    const startPage = Math.max(1, progressRef.current?.page ?? 1);
     setCurrentPage(startPage);
     setPageInput(String(startPage));
     restoredScrollRef.current = false;
-  }, [item.id, item.progress?.page]);
+  }, [item.id]);
 
   // Load PDF binary from Dexie pdfBlobs first; fetch from presigned S3 GET if missing.
   useEffect(() => {
@@ -174,21 +179,20 @@ export function PdfReader({
         // Ignore cancellation errors when switching pages quickly.
       }
 
+      const savedOffset = progressRef.current?.pageScrollOffset;
       if (
         !cancelled &&
         !restoredScrollRef.current &&
         containerRef.current &&
-        typeof item.progress?.pageScrollOffset === 'number' &&
-        item.progress.pageScrollOffset > 0
+        typeof savedOffset === 'number' &&
+        savedOffset > 0
       ) {
         restoredScrollRef.current = true;
         const maxScroll = Math.max(
           0,
           containerRef.current.scrollHeight - containerRef.current.clientHeight,
         );
-        containerRef.current.scrollTop = Math.round(
-          maxScroll * item.progress.pageScrollOffset,
-        );
+        containerRef.current.scrollTop = Math.round(maxScroll * savedOffset);
       }
     }
 
@@ -197,13 +201,7 @@ export function PdfReader({
       cancelled = true;
       renderTask?.cancel();
     };
-  }, [
-    currentPage,
-    item.progress?.pageScrollOffset,
-    pdfDoc,
-    scale,
-    zoomMode,
-  ]);
+  }, [currentPage, item.id, pdfDoc, scale, zoomMode]);
 
   const flushProgress = useCallback(() => {
     if (flushTimerRef.current !== null) {
