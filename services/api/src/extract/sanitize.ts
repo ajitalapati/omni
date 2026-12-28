@@ -189,7 +189,7 @@ export async function sanitizeAndAnnotateHtml(
   };
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -211,7 +211,7 @@ function renderInlineMarkdown(line: string): string {
   return out;
 }
 
-function markdownToHtml(markdown: string): string {
+export function markdownToHtml(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const htmlParts: string[] = [];
   let inCodeBlock = false;

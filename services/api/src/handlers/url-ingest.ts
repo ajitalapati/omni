@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import {
   type ExtractionReason,
   PDF_CONTENT_TYPE,
+  parseXStatusUrl,
   s3ArticleHtmlKey,
   s3ArticleTextKey,
   s3OriginalPdfKey,
@@ -13,7 +14,11 @@ import type {
   SQSEvent,
   SQSRecord,
 } from 'aws-lambda';
-import { extractArticleFromHtml, isPdfMagicHeader } from '../extract/article.js';
+import {
+  type ArticleExtractSuccess,
+  extractArticleFromHtml,
+  isPdfMagicHeader,
+} from '../extract/article.js';
 import {
   FetchLimitError,
   type SafeFetchOptions,
@@ -21,6 +26,7 @@ import {
   SsrfBlockedError,
   safeFetchUrl,
 } from '../extract/ssrf.js';
+import { extractXPost } from '../extract/x-post.js';
 import {
   type ApiDependencies,
   getDefaultApiDependencies,
@@ -64,6 +70,46 @@ function derivePdfTitleFromUrl(url: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+async function storeExtractedArticle(
+  deps: UrlIngestDependencies,
+  userId: string,
+  itemId: string,
+  extracted: ArticleExtractSuccess,
+  now: () => string,
+): Promise<void> {
+  const htmlKey = s3ArticleHtmlKey(userId, itemId);
+  const textKey = s3ArticleTextKey(userId, itemId);
+
+  await Promise.all([
+    deps.contentStore.putObject(
+      htmlKey,
+      extracted.content.html,
+      'text/html; charset=utf-8',
+    ),
+    deps.contentStore.putObject(
+      textKey,
+      extracted.content.text,
+      'text/plain; charset=utf-8',
+    ),
+  ]);
+
+  await deps.repo.updateItemExtraction(userId, itemId, {
+    extractionStatus: 'READY',
+    extractionReason: null,
+    title: extracted.title,
+    author: extracted.author,
+    siteName: extracted.siteName,
+    excerpt: extracted.excerpt,
+    canonicalUrl: extracted.canonicalUrl,
+    wordCount: extracted.content.wordCount,
+    estimatedReadMinutes: extracted.content.estimatedReadMinutes,
+    contentS3Key: htmlKey,
+    textS3Key: textKey,
+    contentHash: extracted.content.contentHash,
+    now: now(),
+  });
 }
 
 async function processRecord(
@@ -120,6 +166,27 @@ async function processRecord(
   });
 
   const fetcher = deps.fetchUrl ?? safeFetchUrl;
+
+  const xStatus = parseXStatusUrl(url);
+  if (xStatus) {
+    const xResult = await extractXPost(xStatus, fetcher, deps.fetchOptions);
+    if (xResult.ok) {
+      // Keep the stored canonical URL so it still matches the dedup key.
+      const article = { ...xResult.article, canonicalUrl: existing.canonicalUrl };
+      await storeExtractedArticle(deps, userId, itemId, article, now);
+      return;
+    }
+    console.warn(
+      JSON.stringify({
+        level: 'warn',
+        event: 'url_ingest_x_extract_failed',
+        userId,
+        itemId,
+        error: xResult.error,
+      }),
+    );
+  }
+
   let fetched: SafeFetchResult;
   try {
     fetched = await fetcher(url, deps.fetchOptions);
@@ -194,37 +261,7 @@ async function processRecord(
     return;
   }
 
-  const htmlKey = s3ArticleHtmlKey(userId, itemId);
-  const textKey = s3ArticleTextKey(userId, itemId);
-
-  await Promise.all([
-    deps.contentStore.putObject(
-      htmlKey,
-      extracted.content.html,
-      'text/html; charset=utf-8',
-    ),
-    deps.contentStore.putObject(
-      textKey,
-      extracted.content.text,
-      'text/plain; charset=utf-8',
-    ),
-  ]);
-
-  await deps.repo.updateItemExtraction(userId, itemId, {
-    extractionStatus: 'READY',
-    extractionReason: null,
-    title: extracted.title,
-    author: extracted.author,
-    siteName: extracted.siteName,
-    excerpt: extracted.excerpt,
-    canonicalUrl: extracted.canonicalUrl,
-    wordCount: extracted.content.wordCount,
-    estimatedReadMinutes: extracted.content.estimatedReadMinutes,
-    contentS3Key: htmlKey,
-    textS3Key: textKey,
-    contentHash: extracted.content.contentHash,
-    now: now(),
-  });
+  await storeExtractedArticle(deps, userId, itemId, extracted, now);
 }
 
 function getDefaultIngestDependencies(): UrlIngestDependencies {

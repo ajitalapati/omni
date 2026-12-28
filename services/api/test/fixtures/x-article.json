@@ -1,0 +1,177 @@
+{
+  "code": 200,
+  "status": {
+    "type": "status",
+    "id": "1900000000000000001",
+    "url": "https://x.com/AdaWrites/status/1900000000000000001",
+    "text": "Some notes https://x.com/i/article/1900000000000000099",
+    "raw_text": {
+      "text": "Some notes https://t.co/abc123",
+      "display_text_range": [0, 30],
+      "facets": [
+        {
+          "type": "url",
+          "indices": [11, 30],
+          "original": "https://t.co/abc123",
+          "replacement": "https://x.com/i/article/1900000000000000099",
+          "display": "x.com/i/article/1900…"
+        }
+      ]
+    },
+    "author": { "name": "Ada Writes", "screen_name": "AdaWrites" },
+    "media": {},
+    "is_note_tweet": false,
+    "article": {
+      "id": "1900000000000000099",
+      "title": "Notes on Reading Tools ",
+      "preview_text": "Reading tools should be quiet and fast.",
+      "cover_media": {
+        "media_id": "100",
+        "media_info": {
+          "__typename": "ApiImage",
+          "original_img_url": "https://pbs.twimg.com/media/cover.jpg",
+          "original_img_width": 1200,
+          "original_img_height": 480
+        }
+      },
+      "media_entities": [
+        {
+          "media_id": "200",
+          "media_info": {
+            "__typename": "ApiImage",
+            "original_img_url": "https://pbs.twimg.com/media/chart.png",
+            "original_img_width": 800,
+            "original_img_height": 600
+          }
+        },
+        {
+          "media_id": "300",
+          "media_info": {
+            "__typename": "ApiVideo",
+            "media_url_https": "https://pbs.twimg.com/media/thumb.jpg",
+            "ext_alt_text": "Demo clip",
+            "original_info": { "width": 640, "height": 360 }
+          }
+        }
+      ],
+      "content": {
+        "blocks": [
+          {
+            "key": "a1",
+            "type": "unstyled",
+            "text": "📚 Reading tools should be quiet and fast.",
+            "data": {},
+            "inlineStyleRanges": [{ "offset": 2, "length": 7, "style": "Bold" }],
+            "entityRanges": [{ "key": 0, "offset": 2, "length": 13 }]
+          },
+          {
+            "key": "a2",
+            "type": "header-two",
+            "text": "Why it matters",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": []
+          },
+          {
+            "key": "a3",
+            "type": "ordered-list-item",
+            "text": "Speed",
+            "data": {},
+            "inlineStyleRanges": [{ "offset": 0, "length": 5, "style": "Italic" }],
+            "entityRanges": []
+          },
+          {
+            "key": "a4",
+            "type": "ordered-list-item",
+            "text": "Calm",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": []
+          },
+          {
+            "key": "a5",
+            "type": "unordered-list-item",
+            "text": "Offline",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": []
+          },
+          {
+            "key": "a6",
+            "type": "atomic",
+            "text": " ",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": [{ "key": 1, "offset": 0, "length": 1 }]
+          },
+          {
+            "key": "a7",
+            "type": "atomic",
+            "text": " ",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": [{ "key": 2, "offset": 0, "length": 1 }]
+          },
+          {
+            "key": "a8",
+            "type": "blockquote",
+            "text": "Less is more.",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": []
+          },
+          {
+            "key": "a9",
+            "type": "atomic",
+            "text": " ",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": [{ "key": 3, "offset": 0, "length": 1 }]
+          },
+          {
+            "key": "a10",
+            "type": "atomic",
+            "text": " ",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": [{ "key": 4, "offset": 0, "length": 1 }]
+          },
+          {
+            "key": "a11",
+            "type": "atomic",
+            "text": " ",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": [{ "key": 5, "offset": 0, "length": 1 }]
+          },
+          {
+            "key": "a12",
+            "type": "unstyled",
+            "text": "Thanks 🤝",
+            "data": {},
+            "inlineStyleRanges": [],
+            "entityRanges": [{ "key": 6, "offset": 7, "length": 1 }]
+          }
+        ],
+        "entityMap": [
+          { "key": "0", "value": { "type": "LINK", "data": { "url": "https://example.com/tools" } } },
+          {
+            "key": "1",
+            "value": {
+              "type": "MEDIA",
+              "data": { "caption": "Figure 1", "mediaItems": [{ "mediaId": "200" }] }
+            }
+          },
+          { "key": "2", "value": { "type": "MEDIA", "data": { "mediaItems": [{ "mediaId": "300" }] } } },
+          { "key": "3", "value": { "type": "DIVIDER", "data": {} } },
+          { "key": "4", "value": { "type": "TWEET", "data": { "tweetId": "1800000000000000000" } } },
+          { "key": "5", "value": { "type": "MARKDOWN", "data": { "markdown": "```\nconst x = 1;\n```" } } },
+          {
+            "key": "6",
+            "value": { "type": "TWEMOJI", "data": { "url": "https://abs-0.twimg.com/emoji/v2/svg/1f91d.svg" } }
+          }
+        ]
+      }
+    }
+  }
+}

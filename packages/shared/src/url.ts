@@ -24,6 +24,48 @@ function isTrackingParam(key: string): boolean {
   return lower.startsWith('utm_') || TRACKING_QUERY_PARAMS.has(lower);
 }
 
+const X_HOSTS = new Set([
+  'x.com',
+  'www.x.com',
+  'mobile.x.com',
+  'twitter.com',
+  'www.twitter.com',
+  'mobile.twitter.com',
+  'm.twitter.com',
+]);
+
+const X_STATUS_PATH =
+  /^\/(?:i\/web|([A-Za-z0-9_]{1,15}))\/status(?:es)?\/(\d{2,20})(?:\/.*)?$/;
+
+export interface XStatusRef {
+  id: string;
+  canonicalUrl: string;
+}
+
+/** Identifies an X/Twitter post URL and returns its canonical, share-param-free form. */
+export function parseXStatusUrl(rawUrl: string | URL): XStatusRef | undefined {
+  let parsed: URL;
+  try {
+    parsed = typeof rawUrl === 'string' ? new URL(rawUrl.trim()) : rawUrl;
+  } catch {
+    return undefined;
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    parsed.username ||
+    parsed.password ||
+    parsed.port ||
+    !X_HOSTS.has(parsed.hostname.toLowerCase())
+  ) {
+    return undefined;
+  }
+  const match = X_STATUS_PATH.exec(parsed.pathname);
+  const id = match?.[2];
+  if (!id) return undefined;
+  const handle = (match[1] ?? 'i').toLowerCase();
+  return { id, canonicalUrl: `https://x.com/${handle}/status/${id}` };
+}
+
 export function canonicalizeUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > OMNI_LIMITS.MAX_URL_LENGTH) {
@@ -40,6 +82,9 @@ export function canonicalizeUrl(rawUrl: string): string {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(`Unsupported URL protocol: ${parsed.protocol}`);
   }
+
+  const xStatus = parseXStatusUrl(parsed);
+  if (xStatus) return xStatus.canonicalUrl;
 
   parsed.hash = '';
   parsed.hostname = parsed.hostname.toLowerCase();
