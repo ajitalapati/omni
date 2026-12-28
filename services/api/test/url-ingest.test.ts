@@ -1,8 +1,15 @@
-import { s3ArticleHtmlKey, s3OriginalPdfKey } from '@omni/shared';
+import {
+  hashCanonicalUrl,
+  s3ArticleHtmlKey,
+  s3ArticleTextKey,
+  s3OriginalPdfKey,
+} from '@omni/shared';
 import { describe, expect, it } from 'vitest';
-import { SsrfBlockedError } from '../src/extract/ssrf.js';
+import { type SafeFetchResult, SsrfBlockedError } from '../src/extract/ssrf.js';
+import { FXTWITTER_STATUS_ENDPOINT } from '../src/extract/x-post.js';
 import { createUrlIngestHandler } from '../src/handlers/url-ingest.js';
 import { createTestDeps, makeSqsEvent } from './helpers/fakes.js';
+import { loadXFixture } from './helpers/x-fixtures.js';
 
 describe('url-ingest worker handler', () => {
   it('extracts HTML articles, writes sanitized HTML + text to S3, and marks item READY', async () => {
@@ -171,5 +178,102 @@ describe('url-ingest worker handler', () => {
     expect((await repo.getItem('user-1', ssrfItem.id))?.extractionReason).toBe(
       'FETCH_FAILED',
     );
+  });
+});
+
+describe('url-ingest X posts', () => {
+  const response = (url: string, body: string, status = 200, contentType = 'application/json'): SafeFetchResult => ({
+    finalUrl: url,
+    status,
+    contentType,
+    body: new TextEncoder().encode(body),
+  });
+  const xShell = (url: string) =>
+    response(url, '<!doctype html><html><head><title>X</title></head><body><div id="react-root"></div></body></html>', 200, 'text/html');
+
+  async function ingest(
+    sourceUrl: string,
+    fetchUrl: (url: string) => Promise<SafeFetchResult>,
+    timeoutMs?: number,
+  ) {
+    const { repo, contentStore } = createTestDeps();
+    const { canonicalUrl, urlHash } = await hashCanonicalUrl(sourceUrl);
+    const { item } = await repo.createUrlItem('user-1', {
+      sourceUrl,
+      canonicalUrl,
+      urlHash,
+      title: 'x.com',
+    });
+    const calls: string[] = [];
+    const handler = createUrlIngestHandler(() => ({
+      repo,
+      contentStore,
+      fetchOptions: timeoutMs ? { timeoutMs } : undefined,
+      fetchUrl: async (url) => {
+        calls.push(url);
+        return fetchUrl(url);
+      },
+    }));
+    const res = await handler(
+      makeSqsEvent([
+        {
+          userId: 'user-1',
+          itemId: item.id,
+          url: canonicalUrl,
+          requestedAt: '2026-05-01T12:00:00.000Z',
+          reason: 'INITIAL',
+        },
+      ]),
+    );
+    expect(res.batchItemFailures).toEqual([]);
+    return { item: await repo.getItem('user-1', item.id), contentStore, calls, canonicalUrl };
+  }
+
+  it('stores an X Article and keeps the canonical URL used for deduplication', async () => {
+    const { item, contentStore, calls, canonicalUrl } = await ingest(
+      'https://twitter.com/AdaWrites/status/1900000000000000001?s=46&t=abc',
+      async (url) => response(url, JSON.stringify(loadXFixture('x-article'))),
+    );
+    expect(calls).toEqual([`${FXTWITTER_STATUS_ENDPOINT}1900000000000000001`]);
+    expect(item?.extractionStatus).toBe('READY');
+    expect(item?.title).toBe('Notes on Reading Tools');
+    expect(item?.author).toBe('Ada Writes (@AdaWrites)');
+    expect(item?.siteName).toBe('X');
+    expect(item?.canonicalUrl).toBe(canonicalUrl);
+    const html = await contentStore.getObjectText(s3ArticleHtmlKey('user-1', item!.id));
+    expect(html).toContain('data-omni-block="0"');
+    const text = await contentStore.getObjectText(s3ArticleTextKey('user-1', item!.id));
+    expect(text).toContain('Why it matters');
+  });
+
+  it('stores a long note tweet', async () => {
+    const { item } = await ingest(
+      'https://x.com/grace_h/status/1900000000000000002',
+      async (url) => response(url, JSON.stringify(loadXFixture('x-note-tweet'))),
+    );
+    expect(item?.extractionStatus).toBe('READY');
+    expect(item?.wordCount).toBeGreaterThan(60);
+  });
+
+  it.each<[string, (url: string) => Promise<SafeFetchResult>]>([
+    ['an upstream error', async (url) => response(url, '{}', 500)],
+    ['invalid JSON', async (url) => response(url, 'nope')],
+    ['a missing post', async (url) => response(url, JSON.stringify({ code: 404, status: null }))],
+    ['a network failure', async () => { throw new Error('ECONNRESET'); }],
+    ['a timeout', () => new Promise<SafeFetchResult>(() => undefined)],
+  ])('uses the generic extractor after %s', async (_name, fx) => {
+    const { item, calls, canonicalUrl } = await ingest(
+      'https://x.com/adawrites/status/1900000000000000001',
+      (url) => (url.startsWith(FXTWITTER_STATUS_ENDPOINT) ? fx(url) : Promise.resolve(xShell(url))),
+      20,
+    );
+    expect(calls).toEqual([`${FXTWITTER_STATUS_ENDPOINT}1900000000000000001`, canonicalUrl]);
+    expect(item?.extractionStatus).toBe('FALLBACK');
+    expect(item?.extractionReason).toBe('UNREADABLE');
+  });
+
+  it('does not call FxTwitter for other X pages', async () => {
+    const { calls } = await ingest('https://x.com/adawrites', async (url) => xShell(url));
+    expect(calls).toEqual(['https://x.com/adawrites']);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   OMNI_LIMITS,
   canonicalizeUrl,
+  parseXStatusUrl,
   collectionKey,
   computeSoftDeleteTtl,
   createUrlItemRequestSchema,
@@ -57,6 +58,38 @@ describe('URL canonicalization and hashing', () => {
       'HTTPS://Example.COM:443/articles/post/?utm_source=hn&b=2&fbclid=xyz&a=1#section-2',
     );
     expect(canonical).toBe('https://example.com/articles/post?a=1&b=2');
+  });
+
+  it('normalizes X status URLs and drops share parameters', async () => {
+    const expected = 'https://x.com/eladgil/status/2133665154470683001';
+    for (const url of [
+      'https://x.com/eladgil/status/2133665154470683001?Ow=VCil9m7hJQjrUGFrJNY&s=46',
+      'https://twitter.com/EladGil/status/2133665154470683001?t=abc#top',
+      'http://mobile.twitter.com/eladgil/status/2133665154470683001/',
+      'https://www.x.com/eladgil/status/2133665154470683001/photo/1',
+    ]) {
+      expect(canonicalizeUrl(url)).toBe(expected);
+    }
+    expect(parseXStatusUrl(expected)?.id).toBe('2133665154470683001');
+    expect(canonicalizeUrl('https://x.com/i/web/status/123456')).toBe(
+      'https://x.com/i/status/123456',
+    );
+    const a = await hashCanonicalUrl(`${expected}?s=20&t=one`);
+    const b = await hashCanonicalUrl(`${expected}?t=two`);
+    expect(a.urlHash).toBe(b.urlHash);
+  });
+
+  it('leaves non-status and lookalike URLs alone', () => {
+    for (const url of [
+      'https://x.com/eladgil',
+      'https://x.com/i/article/2133660391771426816',
+      'https://x.com/eladgil/status/abc',
+      'https://x.com.evil.test/eladgil/status/123456',
+      'https://x.com:8443/eladgil/status/123456',
+    ]) {
+      expect(parseXStatusUrl(url)).toBeUndefined();
+    }
+    expect(canonicalizeUrl('https://x.com/search?q=ai')).toBe('https://x.com/search?q=ai');
   });
 
   it('rejects non-http(s) URLs', () => {

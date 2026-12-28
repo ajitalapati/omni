@@ -93,6 +93,22 @@ describe('api-core handler', () => {
     expect(queue.messages).toHaveLength(1);
   });
 
+  it('deduplicates X status links that differ only by share parameters', async () => {
+    const { deps, queue } = createTestDeps();
+    const handler = createApiCoreHandler(() => deps);
+    const save = (url: string) =>
+      handler(makeApiEvent({ method: 'POST', path: '/api/v1/items/url', body: { url } }));
+
+    const first = await save('https://x.com/adawrites/status/1900000000000000001?s=46&t=one');
+    const second = await save('https://twitter.com/AdaWrites/status/1900000000000000001?t=two');
+    expect(first.statusCode).toBe(202);
+    expect(second.statusCode).toBe(200);
+    expect(queue.messages).toHaveLength(1);
+    expect(queue.messages[0]?.url).toBe(
+      'https://x.com/adawrites/status/1900000000000000001',
+    );
+  });
+
   it('runs PDF presigned upload init, magic-byte validation on confirm, and content-url retrieval', async () => {
     const { deps, contentStore } = createTestDeps(
       () => '2026-05-01T10:00:00.000Z',
