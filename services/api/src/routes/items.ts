@@ -6,6 +6,7 @@ import {
   type GetItemContentUrlResponse,
   type GetItemResponse,
   type InitPdfUploadResponse,
+  type Item,
   type ListItemsResponse,
   OMNI_LIMITS,
   PDF_CONTENT_TYPE,
@@ -13,16 +14,15 @@ import {
   type ReextractItemResponse,
   type UpdateItemResponse,
   type UpdateProgressResponse,
+  cleanPdfTitleLabel,
   confirmPdfUploadRequestSchema,
   createUrlItemRequestSchema,
   hashCanonicalUrl,
+  hostnameWithoutWww,
   initPdfUploadRequestSchema,
-  isValidUlid,
   listItemsQuerySchema,
   newId,
   putItemContentRequestSchema,
-  s3ArticleHtmlKey,
-  s3ArticleTextKey,
   s3OriginalPdfKey,
   updateItemRequestSchema,
   updateProgressRequestSchema,
@@ -34,48 +34,59 @@ import type {
 import { isPdfMagicHeader } from '../extract/article.js';
 import { processManualContent } from '../extract/sanitize.js';
 import type { ApiDependencies } from '../lib/clients.js';
+import { createUrlItemAndEnqueue } from '../lib/create-url-item.js';
 import {
   HttpError,
+  assertUlid,
   jsonResponse,
   parseJsonBody,
   parseOptionalJsonBody,
+  parseQuery,
 } from '../lib/http.js';
+import { putArticleBodies } from '../lib/s3-storage.js';
+import { nowIso } from '../lib/time.js';
 
 function assertItemId(itemId: string): string {
-  if (!isValidUlid(itemId)) {
-    throw new HttpError(400, 'BAD_REQUEST', `Invalid itemId: ${itemId}`);
+  return assertUlid(itemId, 'itemId');
+}
+
+async function requireActiveItem(
+  deps: ApiDependencies,
+  userId: string,
+  itemId: string,
+): Promise<Item> {
+  assertItemId(itemId);
+  const item = await deps.repo.getItem(userId, itemId);
+  if (!item || item.deletedAt) {
+    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
   }
-  return itemId;
+  return item;
 }
 
 function deriveUrlFallbackTitle(rawUrl: string): {
   title: string;
   siteName?: string;
 } {
-  try {
-    const parsed = new URL(rawUrl);
-    const hostname = parsed.hostname.replace(/^www\./, '');
-    const pathSegment = parsed.pathname
-      .split('/')
-      .filter(Boolean)
-      .pop()
-      ?.replace(/[-_]+/g, ' ')
-      .trim();
-    const title = pathSegment ? `${hostname} — ${pathSegment}` : hostname;
-    return {
-      title: title.slice(0, OMNI_LIMITS.MAX_TITLE_LENGTH),
-      siteName: hostname,
-    };
-  } catch {
+  const hostname = hostnameWithoutWww(rawUrl);
+  if (!hostname) {
     return { title: rawUrl.slice(0, OMNI_LIMITS.MAX_TITLE_LENGTH) };
   }
+  const parsed = new URL(rawUrl);
+  const pathSegment = parsed.pathname
+    .split('/')
+    .filter(Boolean)
+    .pop()
+    ?.replace(/[-_]+/g, ' ')
+    .trim();
+  const title = pathSegment ? `${hostname} — ${pathSegment}` : hostname;
+  return {
+    title: title.slice(0, OMNI_LIMITS.MAX_TITLE_LENGTH),
+    siteName: hostname,
+  };
 }
 
 function derivePdfTitle(fileName: string): string {
-  const cleaned = fileName
-    .replace(/\.pdf$/i, '')
-    .replace(/[_-]+/g, ' ')
-    .trim();
+  const cleaned = cleanPdfTitleLabel(fileName);
   return (cleaned || fileName).slice(0, OMNI_LIMITS.MAX_TITLE_LENGTH);
 }
 
@@ -84,19 +95,13 @@ export async function handleListItems(
   event: APIGatewayProxyEventV2,
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  const parsed = listItemsQuerySchema.safeParse(
-    event.queryStringParameters ?? {},
+  const query = parseQuery(
+    event,
+    listItemsQuerySchema,
+    'Invalid query parameters',
   );
-  if (!parsed.success) {
-    throw new HttpError(
-      400,
-      'BAD_REQUEST',
-      'Invalid query parameters',
-      parsed.error.flatten(),
-    );
-  }
 
-  const result = await deps.repo.listItems(userId, parsed.data);
+  const result = await deps.repo.listItems(userId, query);
   const body: ListItemsResponse = {
     items: result.items,
     nextCursor: result.nextCursor,
@@ -109,11 +114,7 @@ export async function handleGetItem(
   userId: string,
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  assertItemId(itemId);
-  const item = await deps.repo.getItem(userId, itemId);
-  if (!item || item.deletedAt) {
-    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
-  }
+  const item = await requireActiveItem(deps, userId, itemId);
   const body: GetItemResponse = { item };
   return jsonResponse(200, body);
 }
@@ -124,7 +125,7 @@ export async function handleCreateUrlItem(
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const input = parseJsonBody(event, createUrlItemRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
 
   let canonicalUrl: string;
   let urlHash: string;
@@ -139,7 +140,7 @@ export async function handleCreateUrlItem(
   }
 
   const fallback = deriveUrlFallbackTitle(canonicalUrl);
-  const { item, deduplicated } = await deps.repo.createUrlItem(userId, {
+  const { item, deduplicated } = await createUrlItemAndEnqueue(deps, userId, {
     itemId: input.itemId,
     sourceUrl: input.url,
     canonicalUrl,
@@ -151,16 +152,6 @@ export async function handleCreateUrlItem(
     now,
   });
 
-  if (!deduplicated) {
-    await deps.queue.enqueueUrlIngest({
-      userId,
-      itemId: item.id,
-      url: canonicalUrl,
-      requestedAt: now,
-      reason: 'INITIAL',
-    });
-  }
-
   const body: CreateUrlItemResponse = { item, deduplicated };
   return jsonResponse(deduplicated ? 200 : 202, body);
 }
@@ -171,7 +162,7 @@ export async function handleInitPdfUpload(
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const input = parseJsonBody(event, initPdfUploadRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const itemId = input.itemId ?? newId();
   const pdfS3Key = s3OriginalPdfKey(userId, itemId);
 
@@ -205,12 +196,8 @@ export async function handleConfirmPdfUpload(
   userId: string,
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  assertItemId(itemId);
   const input = parseOptionalJsonBody(event, confirmPdfUploadRequestSchema);
-  const item = await deps.repo.getItem(userId, itemId);
-  if (!item || item.deletedAt) {
-    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
-  }
+  const item = await requireActiveItem(deps, userId, itemId);
   if (item.type !== 'PDF') {
     throw new HttpError(
       400,
@@ -255,7 +242,7 @@ export async function handleConfirmPdfUpload(
     );
   }
 
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const updated = await deps.repo.updateItemExtraction(userId, itemId, {
     extractionStatus: 'READY',
     extractionReason: null,
@@ -275,11 +262,7 @@ export async function handleGetItemContentUrl(
   userId: string,
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  assertItemId(itemId);
-  const item = await deps.repo.getItem(userId, itemId);
-  if (!item || item.deletedAt) {
-    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
-  }
+  const item = await requireActiveItem(deps, userId, itemId);
 
   const isPdf = item.type === 'PDF';
   const s3Key = isPdf ? item.pdfS3Key : item.contentS3Key;
@@ -306,11 +289,7 @@ export async function handleGetItemContent(
   userId: string,
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  assertItemId(itemId);
-  const item = await deps.repo.getItem(userId, itemId);
-  if (!item || item.deletedAt) {
-    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
-  }
+  const item = await requireActiveItem(deps, userId, itemId);
 
   if (item.type === 'PDF') {
     if (!item.pdfS3Key) {
@@ -373,12 +352,8 @@ export async function handlePutItemContent(
   userId: string,
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  assertItemId(itemId);
   const input = parseJsonBody(event, putItemContentRequestSchema);
-  const existing = await deps.repo.getItem(userId, itemId);
-  if (!existing || existing.deletedAt) {
-    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
-  }
+  await requireActiveItem(deps, userId, itemId);
 
   const processed = await processManualContent(input.content, input.format);
   if (!processed.html || processed.wordCount === 0) {
@@ -389,23 +364,15 @@ export async function handlePutItemContent(
     );
   }
 
-  const htmlKey = s3ArticleHtmlKey(userId, itemId);
-  const textKey = s3ArticleTextKey(userId, itemId);
+  const { htmlKey, textKey } = await putArticleBodies(
+    deps.contentStore,
+    userId,
+    itemId,
+    processed.html,
+    processed.text,
+  );
 
-  await Promise.all([
-    deps.contentStore.putObject(
-      htmlKey,
-      processed.html,
-      'text/html; charset=utf-8',
-    ),
-    deps.contentStore.putObject(
-      textKey,
-      processed.text,
-      'text/plain; charset=utf-8',
-    ),
-  ]);
-
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const excerpt = processed.text.slice(0, 280);
   const updated = await deps.repo.updateItemExtraction(userId, itemId, {
     extractionStatus: 'READY',
@@ -429,11 +396,7 @@ export async function handleReextractItem(
   userId: string,
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  assertItemId(itemId);
-  const existing = await deps.repo.getItem(userId, itemId);
-  if (!existing || existing.deletedAt) {
-    throw new HttpError(404, 'NOT_FOUND', `Item ${itemId} not found`);
-  }
+  const existing = await requireActiveItem(deps, userId, itemId);
   const targetUrl = existing.canonicalUrl ?? existing.sourceUrl;
   if (!targetUrl) {
     throw new HttpError(
@@ -443,7 +406,7 @@ export async function handleReextractItem(
     );
   }
 
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const updated = await deps.repo.updateItemExtraction(userId, itemId, {
     extractionStatus: 'PENDING',
     extractionReason: null,
@@ -470,7 +433,7 @@ export async function handleUpdateItem(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   assertItemId(itemId);
   const input = parseJsonBody(event, updateItemRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const item = await deps.repo.updateItem(userId, itemId, { ...input, now });
   const body: UpdateItemResponse = { item };
   return jsonResponse(200, body);
@@ -484,7 +447,7 @@ export async function handleUpdateProgress(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   assertItemId(itemId);
   const progress = parseJsonBody(event, updateProgressRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const result = await deps.repo.updateProgress(userId, itemId, progress, now);
   const body: UpdateProgressResponse = {
     item: result.item,
@@ -499,7 +462,7 @@ export async function handleDeleteItem(
   itemId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   assertItemId(itemId);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const { deletedAt } = await deps.repo.softDeleteItem(userId, itemId, now);
   await deps.contentStore.deleteItemObjects(userId, itemId);
 

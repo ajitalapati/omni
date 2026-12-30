@@ -4,7 +4,6 @@ import {
   type ListCollectionsResponse,
   type UpdateCollectionResponse,
   createCollectionRequestSchema,
-  isValidUlid,
   updateCollectionRequestSchema,
 } from '@omni/shared';
 import type {
@@ -12,17 +11,11 @@ import type {
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda';
 import type { ApiDependencies } from '../lib/clients.js';
-import { HttpError, jsonResponse, parseJsonBody } from '../lib/http.js';
+import { assertUlid, jsonResponse, parseJsonBody } from '../lib/http.js';
+import { nowIso } from '../lib/time.js';
 
 function assertCollectionId(collectionId: string): string {
-  if (!isValidUlid(collectionId)) {
-    throw new HttpError(
-      400,
-      'BAD_REQUEST',
-      `Invalid collectionId: ${collectionId}`,
-    );
-  }
-  return collectionId;
+  return assertUlid(collectionId, 'collectionId');
 }
 
 export async function handleListCollections(
@@ -40,7 +33,7 @@ export async function handleCreateCollection(
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const input = parseJsonBody(event, createCollectionRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const collection = await deps.repo.createCollection(userId, input, now);
   const body: CreateCollectionResponse = { collection };
   return jsonResponse(201, body);
@@ -54,7 +47,7 @@ export async function handleUpdateCollection(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   assertCollectionId(collectionId);
   const input = parseJsonBody(event, updateCollectionRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const collection = await deps.repo.updateCollection(
     userId,
     collectionId,
@@ -71,7 +64,7 @@ export async function handleDeleteCollection(
   collectionId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   assertCollectionId(collectionId);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const result = await deps.repo.softDeleteCollection(
     userId,
     collectionId,

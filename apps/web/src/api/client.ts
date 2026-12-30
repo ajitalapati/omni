@@ -275,27 +275,28 @@ export class HttpApiClient implements OmniApiClient {
     return getItemContentUrlResponseSchema.parse(data);
   }
 
-  public async fetchArticleHtml(contentUrl: string): Promise<string> {
+  private async fetchContent(
+    contentUrl: string,
+    failureLabel: string,
+  ): Promise<Response> {
     const res = await this.fetchImpl(contentUrl);
     if (!res.ok) {
       throw new ApiRequestError(
         res.status,
         'CONTENT_FETCH_FAILED',
-        `Failed to fetch article content (HTTP ${res.status})`,
+        `Failed to fetch ${failureLabel} (HTTP ${res.status})`,
       );
     }
+    return res;
+  }
+
+  public async fetchArticleHtml(contentUrl: string): Promise<string> {
+    const res = await this.fetchContent(contentUrl, 'article content');
     return res.text();
   }
 
   public async fetchPdfBlob(contentUrl: string): Promise<Blob> {
-    const res = await this.fetchImpl(contentUrl);
-    if (!res.ok) {
-      throw new ApiRequestError(
-        res.status,
-        'CONTENT_FETCH_FAILED',
-        `Failed to fetch PDF binary (HTTP ${res.status})`,
-      );
-    }
+    const res = await this.fetchContent(contentUrl, 'PDF binary');
     return res.blob();
   }
 }

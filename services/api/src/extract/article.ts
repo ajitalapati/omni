@@ -4,6 +4,7 @@ import {
   OMNI_LIMITS,
   PDF_MAGIC_HEADER,
   canonicalizeUrl,
+  hostnameWithoutWww,
 } from '@omni/shared';
 import { parseHTML } from 'linkedom';
 import {
@@ -146,13 +147,7 @@ export async function extractArticleFromHtml(
 ): Promise<ArticleExtractResult> {
   const { document } = parseHTML(rawHtml);
 
-  const fallbackHostname = (() => {
-    try {
-      return new URL(finalUrl).hostname.replace(/^www\./, '');
-    } catch {
-      return undefined;
-    }
-  })();
+  const fallbackHostname = hostnameWithoutWww(finalUrl) ?? undefined;
 
   const ogTitle = getMetaContent(document, [
     'meta[property="og:title"]',

@@ -13,6 +13,7 @@ import type {
 import { z } from 'zod';
 import type { ApiDependencies } from '../lib/clients.js';
 import { HttpError, jsonResponse, parseJsonBody } from '../lib/http.js';
+import { nowIso } from '../lib/time.js';
 
 const createTagRequestSchema = z.object({
   label: z.string().trim().min(1).max(OMNI_LIMITS.MAX_TAG_LABEL_LENGTH),
@@ -43,7 +44,7 @@ export async function handleCreateTag(
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const input = parseJsonBody(event, createTagRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   try {
     const tag = await deps.repo.upsertTag(userId, input, now);
     const body: UpdateTagResponse = { tag };
@@ -66,7 +67,7 @@ export async function handleUpdateTag(
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const slug = safeDecodeSlug(rawSlug);
   const input = parseJsonBody(event, updateTagRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const tag = await deps.repo.updateTag(userId, slug, input, now);
   const body: UpdateTagResponse = { tag };
   return jsonResponse(200, body);
@@ -78,7 +79,7 @@ export async function handleDeleteTag(
   rawSlug: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const slug = safeDecodeSlug(rawSlug);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const result = await deps.repo.softDeleteTag(userId, slug, now);
   const body: DeleteTagResponse = {
     deleted: true,

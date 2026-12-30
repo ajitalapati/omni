@@ -1,6 +1,7 @@
 import { type Collection, createUrlItemRequestSchema } from '@omni/shared';
 import { Link2, Plus, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { splitCommaTags } from '../lib/format';
 
 export function AddUrlModal({
   open,
@@ -35,10 +36,7 @@ export function AddUrlModal({
     e.preventDefault();
     setError(null);
 
-    const parsedTags = tagsInput
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const parsedTags = splitCommaTags(tagsInput);
 
     const candidate = {
       url: url.trim(),

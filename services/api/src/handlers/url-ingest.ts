@@ -2,9 +2,8 @@ import crypto from 'node:crypto';
 import {
   type ExtractionReason,
   PDF_CONTENT_TYPE,
+  cleanPdfTitleLabel,
   parseXStatusUrl,
-  s3ArticleHtmlKey,
-  s3ArticleTextKey,
   s3OriginalPdfKey,
   urlIngestMessageSchema,
 } from '@omni/shared';
@@ -31,7 +30,8 @@ import {
   type ApiDependencies,
   getDefaultApiDependencies,
 } from '../lib/clients.js';
-import type { ContentStore } from '../lib/s3-storage.js';
+import { putArticleBodies, type ContentStore } from '../lib/s3-storage.js';
+import { nowIso } from '../lib/time.js';
 import type { OmniRepo } from '../repo/omni-repo.js';
 
 export interface UrlIngestDependencies {
@@ -62,11 +62,7 @@ function derivePdfTitleFromUrl(url: string): string | undefined {
     const segment = decodeURIComponent(
       parsed.pathname.split('/').filter(Boolean).pop() ?? '',
     );
-    const cleaned = segment
-      .replace(/\.pdf$/i, '')
-      .replace(/[_-]+/g, ' ')
-      .trim();
-    return cleaned || undefined;
+    return cleanPdfTitleLabel(segment) || undefined;
   } catch {
     return undefined;
   }
@@ -79,21 +75,13 @@ async function storeExtractedArticle(
   extracted: ArticleExtractSuccess,
   now: () => string,
 ): Promise<void> {
-  const htmlKey = s3ArticleHtmlKey(userId, itemId);
-  const textKey = s3ArticleTextKey(userId, itemId);
-
-  await Promise.all([
-    deps.contentStore.putObject(
-      htmlKey,
-      extracted.content.html,
-      'text/html; charset=utf-8',
-    ),
-    deps.contentStore.putObject(
-      textKey,
-      extracted.content.text,
-      'text/plain; charset=utf-8',
-    ),
-  ]);
+  const { htmlKey, textKey } = await putArticleBodies(
+    deps.contentStore,
+    userId,
+    itemId,
+    extracted.content.html,
+    extracted.content.text,
+  );
 
   await deps.repo.updateItemExtraction(userId, itemId, {
     extractionStatus: 'READY',
@@ -144,7 +132,7 @@ async function processRecord(
   }
 
   const { userId, itemId, url } = parsed.data;
-  const now = () => deps.now?.() ?? new Date().toISOString();
+  const now = () => nowIso(deps);
 
   const existing = await deps.repo.getItem(userId, itemId);
   if (!existing || existing.deletedAt) {

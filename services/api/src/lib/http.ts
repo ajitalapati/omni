@@ -1,4 +1,8 @@
-import type { ApiErrorCode, ApiErrorResponse } from '@omni/shared';
+import {
+  type ApiErrorCode,
+  type ApiErrorResponse,
+  isValidUlid,
+} from '@omni/shared';
 import type {
   APIGatewayProxyEventV2,
   APIGatewayProxyStructuredResultV2,
@@ -47,6 +51,25 @@ export function errorResponse(
     },
   };
   return jsonResponse(statusCode, payload);
+}
+
+export function assertUlid(id: string, fieldName: string): string {
+  if (!isValidUlid(id)) {
+    throw new HttpError(400, 'BAD_REQUEST', `Invalid ${fieldName}: ${id}`);
+  }
+  return id;
+}
+
+export function parseQuery<Output, Input = Output>(
+  event: APIGatewayProxyEventV2,
+  schema: ZodType<Output, ZodTypeDef, Input>,
+  message: string,
+): Output {
+  const parsed = schema.safeParse(event.queryStringParameters ?? {});
+  if (!parsed.success) {
+    throw new HttpError(400, 'BAD_REQUEST', message, parsed.error.flatten());
+  }
+  return parsed.data;
 }
 
 export function parseJsonBody<Output, Input = Output>(

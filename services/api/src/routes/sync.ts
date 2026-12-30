@@ -5,6 +5,7 @@ import {
   type SyncMutationsResponse,
   type SyncResponse,
   hashCanonicalUrl,
+  hostnameWithoutWww,
   syncMutationsRequestSchema,
   syncQuerySchema,
 } from '@omni/shared';
@@ -13,25 +14,23 @@ import type {
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda';
 import type { ApiDependencies } from '../lib/clients.js';
-import { HttpError, jsonResponse, parseJsonBody } from '../lib/http.js';
+import { createUrlItemAndEnqueue } from '../lib/create-url-item.js';
+import { HttpError, jsonResponse, parseJsonBody, parseQuery } from '../lib/http.js';
+import { nowIso } from '../lib/time.js';
 
 export async function handleSyncDelta(
   deps: ApiDependencies,
   event: APIGatewayProxyEventV2,
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  const parsed = syncQuerySchema.safeParse(event.queryStringParameters ?? {});
-  if (!parsed.success) {
-    throw new HttpError(
-      400,
-      'BAD_REQUEST',
-      'Invalid sync query parameters',
-      parsed.error.flatten(),
-    );
-  }
+  const query = parseQuery(
+    event,
+    syncQuerySchema,
+    'Invalid sync query parameters',
+  );
 
-  const serverTime = deps.now?.() ?? new Date().toISOString();
-  const result = await deps.repo.querySyncChanges(userId, parsed.data);
+  const serverTime = nowIso(deps);
+  const result = await deps.repo.querySyncChanges(userId, query);
 
   const body: SyncResponse = {
     changes: result.changes,
@@ -65,8 +64,8 @@ async function applyOfflineMutation(
         const { canonicalUrl, urlHash } = await hashCanonicalUrl(
           mutation.payload.url,
         );
-        const hostname = new URL(canonicalUrl).hostname.replace(/^www\./, '');
-        const { item, deduplicated } = await deps.repo.createUrlItem(userId, {
+        const hostname = hostnameWithoutWww(canonicalUrl) ?? canonicalUrl;
+        const { item } = await createUrlItemAndEnqueue(deps, userId, {
           itemId: mutation.payload.itemId,
           sourceUrl: mutation.payload.url,
           canonicalUrl,
@@ -80,15 +79,6 @@ async function applyOfflineMutation(
           tags: mutation.payload.tags,
           now,
         });
-        if (!deduplicated) {
-          await deps.queue.enqueueUrlIngest({
-            userId,
-            itemId: item.id,
-            url: canonicalUrl,
-            requestedAt: now,
-            reason: 'INITIAL',
-          });
-        }
         return {
           mutationId: mutation.mutationId,
           status: 'APPLIED',
@@ -221,7 +211,7 @@ export async function handleSyncMutations(
   userId: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const input = parseJsonBody(event, syncMutationsRequestSchema);
-  const serverTime = deps.now?.() ?? new Date().toISOString();
+  const serverTime = nowIso(deps);
 
   const results: SyncMutationResult[] = [];
   for (const mutation of input.mutations) {

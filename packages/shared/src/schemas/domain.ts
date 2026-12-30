@@ -39,6 +39,14 @@ export const readerPrefsSchema = z.object({
 });
 export type ReaderPrefs = z.infer<typeof readerPrefsSchema>;
 
+/** Applies a partial prefs patch on top of stored prefs (or schema defaults). */
+export function mergeReaderPrefs(
+  existing: ReaderPrefs | undefined,
+  patch: Partial<ReaderPrefs>,
+): ReaderPrefs {
+  return readerPrefsSchema.parse({ ...(existing ?? {}), ...patch });
+}
+
 export const userProfileSchema = z.object({
   userId: z.string().min(1),
   email: z.string().email(),

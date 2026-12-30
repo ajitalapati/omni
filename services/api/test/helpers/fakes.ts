@@ -12,16 +12,17 @@ import {
   type UserProfile,
   computeSoftDeleteTtl,
   newId,
+  mergeReaderPrefs,
   normalizeTagSlug,
   s3ItemPrefix,
 } from '@omni/shared';
 import type { APIGatewayProxyEventV2, SQSEvent } from 'aws-lambda';
 import type { ApiDependencies } from '../../src/lib/clients.js';
 import { HttpError } from '../../src/lib/http.js';
-import type { IngestQueue } from '../../src/lib/queue.js';
+import type { IngestQueuePublisher } from '../../src/lib/queue.js';
 import type {
   ContentStore,
-  ObjectHead,
+  ObjectHeadInfo,
   PresignedGetResult,
   PresignedUploadResult,
 } from '../../src/lib/s3-storage.js';
@@ -57,7 +58,7 @@ export class FakeContentStore implements ContentStore {
     });
   }
 
-  async headObject(key: string): Promise<ObjectHead | null> {
+  async headObject(key: string): Promise<ObjectHeadInfo | null> {
     const found = this.objects.get(key);
     if (!found) return null;
     return {
@@ -117,7 +118,7 @@ export class FakeContentStore implements ContentStore {
   }
 }
 
-export class FakeIngestQueue implements IngestQueue {
+export class FakeIngestQueue implements IngestQueuePublisher {
   readonly messages: UrlIngestMessage[] = [];
 
   async enqueueUrlIngest(message: UrlIngestMessage): Promise<void> {
@@ -203,31 +204,7 @@ export class InMemoryOmniRepo implements OmniRepo {
     const profile: UserProfile = {
       userId,
       email: existing?.email ?? email,
-      readerPrefs: {
-        fontFamily:
-          readerPrefsPatch.fontFamily ??
-          existing?.readerPrefs.fontFamily ??
-          'serif',
-        fontSizePx:
-          readerPrefsPatch.fontSizePx ?? existing?.readerPrefs.fontSizePx ?? 18,
-        lineHeight:
-          readerPrefsPatch.lineHeight ??
-          existing?.readerPrefs.lineHeight ??
-          1.65,
-        contentWidth:
-          readerPrefsPatch.contentWidth ??
-          existing?.readerPrefs.contentWidth ??
-          'medium',
-        theme: readerPrefsPatch.theme ?? existing?.readerPrefs.theme ?? 'system',
-        pdfInvertDarkMode:
-          readerPrefsPatch.pdfInvertDarkMode ??
-          existing?.readerPrefs.pdfInvertDarkMode ??
-          false,
-        bionicReading:
-          readerPrefsPatch.bionicReading ??
-          existing?.readerPrefs.bionicReading ??
-          false,
-      },
+      readerPrefs: mergeReaderPrefs(existing?.readerPrefs, readerPrefsPatch),
       storageBytesUsed: existing?.storageBytesUsed ?? 0,
       updatedAt: now,
     };

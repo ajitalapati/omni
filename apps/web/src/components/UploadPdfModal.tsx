@@ -8,7 +8,7 @@ import { type DragEvent, type FormEvent, useRef, useState } from 'react';
 import type { OmniApiClient } from '../api/client';
 import { omniDb } from '../db/omni-db';
 import { storePdfBlob } from '../db/pdf-cache';
-import { formatBytes } from '../lib/format';
+import { formatBytes, splitCommaTags } from '../lib/format';
 import { validatePdfBlob } from '../lib/pdf-utils';
 
 export function UploadPdfModal({
@@ -94,10 +94,7 @@ export function UploadPdfModal({
         throw new Error(check.error ?? 'Invalid PDF file.');
       }
 
-      const tags = tagsInput
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
+      const tags = splitCommaTags(tagsInput);
 
       const initRes = await api.initPdfUpload({
         fileName: file.name,
