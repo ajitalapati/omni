@@ -52,6 +52,22 @@ export interface ContentStore {
   deleteItemObjects(userId: string, itemId: string): Promise<void>;
 }
 
+export async function putArticleBodies(
+  store: ContentStore,
+  userId: string,
+  itemId: string,
+  html: string,
+  text: string,
+): Promise<{ htmlKey: string; textKey: string }> {
+  const htmlKey = s3ArticleHtmlKey(userId, itemId);
+  const textKey = s3ArticleTextKey(userId, itemId);
+  await Promise.all([
+    store.putObject(htmlKey, html, 'text/html; charset=utf-8'),
+    store.putObject(textKey, text, 'text/plain; charset=utf-8'),
+  ]);
+  return { htmlKey, textKey };
+}
+
 function isNotFoundError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as {

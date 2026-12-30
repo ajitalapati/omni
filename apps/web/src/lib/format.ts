@@ -1,10 +1,15 @@
+import { hostnameWithoutWww } from '@omni/shared';
+
 export function extractDomain(url?: string): string | null {
   if (!url) return null;
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return null;
-  }
+  return hostnameWithoutWww(url);
+}
+
+export function splitCommaTags(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 }
 
 export function formatBytes(bytes: number): string {

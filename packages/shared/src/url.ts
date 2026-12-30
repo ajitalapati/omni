@@ -66,6 +66,23 @@ export function parseXStatusUrl(rawUrl: string | URL): XStatusRef | undefined {
   return { id, canonicalUrl: `https://x.com/${handle}/status/${id}` };
 }
 
+/** Hostname with a leading `www.` stripped. Returns null for invalid URLs. */
+export function hostnameWithoutWww(rawUrl: string): string | null {
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cleans a PDF file name or URL path segment into a display title fragment.
+ * Does not apply `MAX_TITLE_LENGTH`; callers that persist titles should slice.
+ */
+export function cleanPdfTitleLabel(label: string): string {
+  return label.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+}
+
 export function canonicalizeUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > OMNI_LIMITS.MAX_URL_LENGTH) {

@@ -16,6 +16,39 @@ import {
 import { deriveTitleFromUrl, extractDomain } from '../lib/format';
 import type { OmniDatabase, OutboxRecord } from './omni-db';
 
+function toOutboxRecord(
+  mutation: OfflineMutation,
+  targetId: string,
+): OutboxRecord {
+  return {
+    mutationId: mutation.mutationId,
+    type: mutation.type,
+    targetId,
+    createdAt: mutation.createdAt,
+    mutation,
+  };
+}
+
+function mergePriorUpdate(
+  existingForTarget: OutboxRecord[],
+  mutation: Extract<OfflineMutation, { type: 'UPDATE_ITEM' | 'UPDATE_COLLECTION' }>,
+): { replacedMutationId: string; mutation: OfflineMutation } | null {
+  const prior = existingForTarget.find((row) => row.type === mutation.type);
+  if (!prior || prior.mutation.type !== mutation.type) {
+    return null;
+  }
+  return {
+    replacedMutationId: prior.mutationId,
+    mutation: {
+      ...mutation,
+      payload: {
+        ...prior.mutation.payload,
+        ...mutation.payload,
+      },
+    } as OfflineMutation,
+  };
+}
+
 export function getMutationTargetId(mutation: OfflineMutation): string {
   switch (mutation.type) {
     case 'CREATE_URL':
@@ -58,36 +91,15 @@ export async function enqueueMutation(
       if (priorProgressIds.length > 0) {
         await db.outbox.bulkDelete(priorProgressIds);
       }
-      await db.outbox.put({
-        mutationId: mutation.mutationId,
-        type: mutation.type,
-        targetId,
-        createdAt: mutation.createdAt,
-        mutation,
-      });
+      await db.outbox.put(toOutboxRecord(mutation, targetId));
       return;
     }
 
     if (mutation.type === 'UPDATE_ITEM') {
-      const priorUpdate = existingForTarget.find(
-        (row) => row.type === 'UPDATE_ITEM',
-      );
-      if (priorUpdate && priorUpdate.mutation.type === 'UPDATE_ITEM') {
-        const merged: OfflineMutation = {
-          ...mutation,
-          payload: {
-            ...priorUpdate.mutation.payload,
-            ...mutation.payload,
-          },
-        };
-        await db.outbox.delete(priorUpdate.mutationId);
-        await db.outbox.put({
-          mutationId: merged.mutationId,
-          type: merged.type,
-          targetId,
-          createdAt: merged.createdAt,
-          mutation: merged,
-        });
+      const merged = mergePriorUpdate(existingForTarget, mutation);
+      if (merged) {
+        await db.outbox.delete(merged.replacedMutationId);
+        await db.outbox.put(toOutboxRecord(merged.mutation, targetId));
         return;
       }
     }
@@ -107,25 +119,10 @@ export async function enqueueMutation(
     }
 
     if (mutation.type === 'UPDATE_COLLECTION') {
-      const priorCol = existingForTarget.find(
-        (row) => row.type === 'UPDATE_COLLECTION',
-      );
-      if (priorCol && priorCol.mutation.type === 'UPDATE_COLLECTION') {
-        const merged: OfflineMutation = {
-          ...mutation,
-          payload: {
-            ...priorCol.mutation.payload,
-            ...mutation.payload,
-          },
-        };
-        await db.outbox.delete(priorCol.mutationId);
-        await db.outbox.put({
-          mutationId: merged.mutationId,
-          type: merged.type,
-          targetId,
-          createdAt: merged.createdAt,
-          mutation: merged,
-        });
+      const merged = mergePriorUpdate(existingForTarget, mutation);
+      if (merged) {
+        await db.outbox.delete(merged.replacedMutationId);
+        await db.outbox.put(toOutboxRecord(merged.mutation, targetId));
         return;
       }
     }
@@ -143,14 +140,7 @@ export async function enqueueMutation(
       }
     }
 
-    const record: OutboxRecord = {
-      mutationId: mutation.mutationId,
-      type: mutation.type,
-      targetId,
-      createdAt: mutation.createdAt,
-      mutation,
-    };
-    await db.outbox.put(record);
+    await db.outbox.put(toOutboxRecord(mutation, targetId));
   });
 }
 

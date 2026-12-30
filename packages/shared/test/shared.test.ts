@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   OMNI_LIMITS,
   canonicalizeUrl,
+  cleanPdfTitleLabel,
+  hostnameWithoutWww,
+  mergeReaderPrefs,
   parseXStatusUrl,
+  readerPrefsSchema,
   collectionKey,
   computeSoftDeleteTtl,
   createUrlItemRequestSchema,
@@ -97,6 +101,18 @@ describe('URL canonicalization and hashing', () => {
     expect(() => canonicalizeUrl('file:///etc/passwd')).toThrow();
   });
 
+  it('strips www from hostnames and returns null for invalid URLs', () => {
+    expect(hostnameWithoutWww('https://www.example.com/path')).toBe(
+      'example.com',
+    );
+    expect(hostnameWithoutWww('not a url')).toBeNull();
+  });
+
+  it('cleans PDF file labels without applying title length limits', () => {
+    expect(cleanPdfTitleLabel('My_Paper-v2.PDF')).toBe('My Paper v2');
+    expect(cleanPdfTitleLabel('.pdf')).toBe('');
+  });
+
   it('produces stable sha256 hashes for equivalent URLs', async () => {
     const first = await hashCanonicalUrl(
       'https://example.com/read?utm_medium=email&id=42',
@@ -105,6 +121,19 @@ describe('URL canonicalization and hashing', () => {
     expect(first.canonicalUrl).toBe(second.canonicalUrl);
     expect(first.urlHash).toBe(second.urlHash);
     expect(first.urlHash).toMatch(/^[a-f0-9]{64}$/);
+  });
+});
+
+describe('Reader prefs merge', () => {
+  it('fills schema defaults and lets a patch override stored values', () => {
+    expect(mergeReaderPrefs(undefined, {})).toEqual(readerPrefsSchema.parse({}));
+    const merged = mergeReaderPrefs(readerPrefsSchema.parse({ theme: 'sepia' }), {
+      theme: 'dark',
+      fontSizePx: 20,
+    });
+    expect(merged.theme).toBe('dark');
+    expect(merged.fontSizePx).toBe(20);
+    expect(merged.fontFamily).toBe('serif');
   });
 });
 

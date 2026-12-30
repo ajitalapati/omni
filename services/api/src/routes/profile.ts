@@ -10,6 +10,7 @@ import type {
 import { z } from 'zod';
 import type { ApiDependencies } from '../lib/clients.js';
 import { jsonResponse, parseJsonBody } from '../lib/http.js';
+import { nowIso } from '../lib/time.js';
 
 const DEFAULT_READER_PREFS: ReaderPrefs = readerPrefsSchema.parse({});
 
@@ -28,7 +29,7 @@ export async function handleGetProfile(
   email: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const existing = await deps.repo.getProfile(userId);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const profile: UserProfile = existing ?? {
     userId,
     email,
@@ -46,7 +47,7 @@ export async function handlePatchProfile(
   email: string,
 ): Promise<APIGatewayProxyStructuredResultV2> {
   const body = parseJsonBody(event, updateProfileRequestSchema);
-  const now = deps.now?.() ?? new Date().toISOString();
+  const now = nowIso(deps);
   const profile = await deps.repo.upsertProfile(
     userId,
     email,

@@ -17,9 +17,10 @@ import {
   RefreshCw,
   Type,
 } from 'lucide-react';
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { OmniApiClient } from '../api/client';
 import { omniDb } from '../db/omni-db';
+import { useDebouncedProgressSave } from '../hooks/use-debounced-progress';
 import { getDeviceId } from '../lib/device';
 import { extractDomain } from '../lib/format';
 import { applyBionicFormatting } from '../lib/bionic';
@@ -82,8 +83,7 @@ export function ArticleReader({
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const proseRef = useRef<HTMLDivElement | null>(null);
-  const latestProgressRef = useRef<ReadingProgress | null>(null);
-  const flushTimerRef = useRef<number | null>(null);
+  const { scheduleProgress } = useDebouncedProgressSave(item.id, onSaveProgress);
   const resumedItemRef = useRef<string | null>(null);
   const lastScrollTopRef = useRef<number>(0);
   const progressRef = useRef(item.progress);
@@ -215,32 +215,6 @@ export function ArticleReader({
     }
   }, [item.id, sanitizedHtml]);
 
-  const flushProgress = useCallback(() => {
-    if (flushTimerRef.current !== null) {
-      window.clearTimeout(flushTimerRef.current);
-      flushTimerRef.current = null;
-    }
-    const pending = latestProgressRef.current;
-    if (!pending) return;
-    latestProgressRef.current = null;
-    void onSaveProgress(item.id, pending);
-  }, [item.id, onSaveProgress]);
-
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') {
-        flushProgress();
-      }
-    };
-    window.addEventListener('pagehide', flushProgress);
-    document.addEventListener('visibilitychange', onHide);
-    return () => {
-      window.removeEventListener('pagehide', flushProgress);
-      document.removeEventListener('visibilitychange', onHide);
-      flushProgress();
-    };
-  }, [flushProgress]);
-
   function handleScroll() {
     const container = scrollContainerRef.current;
     const prose = proseRef.current;
@@ -284,18 +258,13 @@ export function ArticleReader({
       }
     }
 
-    latestProgressRef.current = {
+    scheduleProgress({
       percent,
       anchorIndex,
       scrollRatio: Number(scrollRatio.toFixed(4)),
       updatedAt: new Date().toISOString(),
       deviceId: getDeviceId(),
-    };
-
-    if (flushTimerRef.current !== null) {
-      window.clearTimeout(flushTimerRef.current);
-    }
-    flushTimerRef.current = window.setTimeout(flushProgress, 3000);
+    });
   }
 
   async function handleRetryExtraction() {

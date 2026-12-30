@@ -34,6 +34,7 @@ import {
   gsi3CollectionPk,
   hashCanonicalUrl,
   itemKey,
+  mergeReaderPrefs,
   newId,
   normalizeTagSlug,
   profileKey,
@@ -94,6 +95,18 @@ function isConditionalCheckFailed(err: unknown): boolean {
 function isTransactionCanceled(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   return (err as { name?: string }).name === 'TransactionCanceledException';
+}
+
+function buildUpdateExpression(
+  setParts: string[],
+  removeParts: string[],
+): string {
+  return [
+    `SET ${setParts.join(', ')}`,
+    removeParts.length > 0 ? `REMOVE ${removeParts.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function normalizeUniqueTags(rawTags: readonly string[] | undefined): {
@@ -343,29 +356,10 @@ export class DynamoOmniRepo implements OmniRepo {
     now: string = new Date().toISOString(),
   ): Promise<UserProfile> {
     const existing = await this.getProfile(userId);
-    const mergedPrefs: ReaderPrefs = {
-      fontFamily:
-        readerPrefsPatch.fontFamily ??
-        existing?.readerPrefs?.fontFamily ??
-        'serif',
-      fontSizePx:
-        readerPrefsPatch.fontSizePx ?? existing?.readerPrefs?.fontSizePx ?? 18,
-      lineHeight:
-        readerPrefsPatch.lineHeight ?? existing?.readerPrefs?.lineHeight ?? 1.65,
-      contentWidth:
-        readerPrefsPatch.contentWidth ??
-        existing?.readerPrefs?.contentWidth ??
-        'medium',
-      theme: readerPrefsPatch.theme ?? existing?.readerPrefs?.theme ?? 'system',
-      pdfInvertDarkMode:
-        readerPrefsPatch.pdfInvertDarkMode ??
-        existing?.readerPrefs?.pdfInvertDarkMode ??
-        false,
-      bionicReading:
-        readerPrefsPatch.bionicReading ??
-        existing?.readerPrefs?.bionicReading ??
-        false,
-    };
+    const mergedPrefs = mergeReaderPrefs(
+      existing?.readerPrefs,
+      readerPrefsPatch,
+    );
 
     const profile: UserProfile = {
       userId,
@@ -832,12 +826,7 @@ export class DynamoOmniRepo implements OmniRepo {
       removeParts.push('collectionId', 'GSI3PK', 'GSI3SK');
     }
 
-    const updateExpression = [
-      `SET ${setParts.join(', ')}`,
-      removeParts.length > 0 ? `REMOVE ${removeParts.join(', ')}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const updateExpression = buildUpdateExpression(setParts, removeParts);
 
     const transactItems: TransactItem[] = [
       {
@@ -957,12 +946,7 @@ export class DynamoOmniRepo implements OmniRepo {
     setOptional('pdfS3Key', params.pdfS3Key);
     setOptional('contentHash', params.contentHash);
 
-    const updateExpression = [
-      `SET ${setParts.join(', ')}`,
-      removeParts.length > 0 ? `REMOVE ${removeParts.join(', ')}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const updateExpression = buildUpdateExpression(setParts, removeParts);
 
     const res = await this.ddb.send(
       new UpdateCommand({
@@ -1205,12 +1189,7 @@ export class DynamoOmniRepo implements OmniRepo {
       exprValues[':icon'] = patch.icon;
     }
 
-    const updateExpression = [
-      `SET ${setParts.join(', ')}`,
-      removeParts.length > 0 ? `REMOVE ${removeParts.join(', ')}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const updateExpression = buildUpdateExpression(setParts, removeParts);
 
     try {
       const res = await this.ddb.send(
@@ -1360,12 +1339,7 @@ export class DynamoOmniRepo implements OmniRepo {
       exprValues[':color'] = patch.color;
     }
 
-    const updateExpression = [
-      `SET ${setParts.join(', ')}`,
-      removeParts.length > 0 ? `REMOVE ${removeParts.join(', ')}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const updateExpression = buildUpdateExpression(setParts, removeParts);
 
     try {
       const res = await this.ddb.send(

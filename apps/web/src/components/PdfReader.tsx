@@ -26,6 +26,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OmniApiClient } from '../api/client';
 import { omniDb } from '../db/omni-db';
 import { setPdfPinned, storePdfBlob, touchPdfBlob } from '../db/pdf-cache';
+import { useDebouncedProgressSave } from '../hooks/use-debounced-progress';
 import { getDeviceId } from '../lib/device';
 
 // Always use the locally bundled & Workbox-precached worker — never a remote CDN.
@@ -67,8 +68,8 @@ export function PdfReader({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const latestProgressRef = useRef<ReadingProgress | null>(null);
-  const flushTimerRef = useRef<number | null>(null);
+  const { scheduleProgress: scheduleDebouncedProgress } =
+    useDebouncedProgressSave(item.id, onSaveProgress);
   const restoredScrollRef = useRef(false);
   const progressRef = useRef(item.progress);
   progressRef.current = item.progress;
@@ -203,17 +204,6 @@ export function PdfReader({
     };
   }, [currentPage, item.id, pdfDoc, scale, zoomMode]);
 
-  const flushProgress = useCallback(() => {
-    if (flushTimerRef.current !== null) {
-      window.clearTimeout(flushTimerRef.current);
-      flushTimerRef.current = null;
-    }
-    const pending = latestProgressRef.current;
-    if (!pending) return;
-    latestProgressRef.current = null;
-    void onSaveProgress(item.id, pending);
-  }, [item.id, onSaveProgress]);
-
   const scheduleProgress = useCallback(
     (page: number, pageScrollOffset: number) => {
       const safeTotal = Math.max(1, totalPages);
@@ -224,34 +214,17 @@ export function PdfReader({
           Math.round(((page - 1 + pageScrollOffset) / safeTotal) * 100),
         ),
       );
-      latestProgressRef.current = {
+      scheduleDebouncedProgress({
         percent,
         page,
         totalPages: safeTotal,
         pageScrollOffset: Number(pageScrollOffset.toFixed(4)),
         updatedAt: new Date().toISOString(),
         deviceId: getDeviceId(),
-      };
-      if (flushTimerRef.current !== null) {
-        window.clearTimeout(flushTimerRef.current);
-      }
-      flushTimerRef.current = window.setTimeout(flushProgress, 3000);
+      });
     },
-    [flushProgress, totalPages],
+    [scheduleDebouncedProgress, totalPages],
   );
-
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') flushProgress();
-    };
-    window.addEventListener('pagehide', flushProgress);
-    document.addEventListener('visibilitychange', onHide);
-    return () => {
-      window.removeEventListener('pagehide', flushProgress);
-      document.removeEventListener('visibilitychange', onHide);
-      flushProgress();
-    };
-  }, [flushProgress]);
 
   function goToPage(nextPage: number) {
     const clamped = Math.min(Math.max(1, nextPage), totalPages);
