@@ -28,7 +28,7 @@ export function TypographyPopover({
             [
               { id: 'light', label: 'Light', swatch: '#faf7f2' },
               { id: 'sepia', label: 'Sepia', swatch: '#e5d4bc' },
-              { id: 'dark', label: 'Dark', swatch: '#241710' },
+              { id: 'dark', label: 'Dark', swatch: '#161311' },
             ] as const
           ).map(({ id, label, swatch }) => (
             <button
