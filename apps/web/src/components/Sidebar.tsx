@@ -384,7 +384,7 @@ export function Sidebar({
                       aria-label={`Delete ${col.name}`}
                       onClick={() => void onDeleteCollection(col.id)}
                       className="p-1 rounded hover:opacity-75 cursor-pointer"
-                      style={{ color: '#e69b8d' }}
+                      style={{ color: 'var(--omni-danger-fg)' }}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -451,7 +451,7 @@ export function Sidebar({
                     aria-label={`Delete tag ${tag.label}`}
                     onClick={() => void onDeleteTag(tag.slug)}
                     className="hidden group-hover:block p-1 rounded hover:opacity-75 cursor-pointer"
-                    style={{ color: '#e69b8d' }}
+                    style={{ color: 'var(--omni-danger-fg)' }}
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

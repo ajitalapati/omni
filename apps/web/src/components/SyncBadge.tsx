@@ -52,7 +52,7 @@ export function SyncBadge({
       };
 
   const accentIconColor = onDarkRail ? 'var(--omni-rail-active-fg)' : 'var(--omni-tan)';
-  const okIconColor = onDarkRail ? '#c7d3a8' : 'var(--omni-ok-fg)';
+  const okIconColor = 'var(--omni-ok-fg)';
 
   if (!sync.online) {
     return (

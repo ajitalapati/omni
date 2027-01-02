@@ -7,6 +7,66 @@
 
 @layer base {
   :root {
+    /* Warm charcoal reading palette */
+    --omni-bg: #161311;
+    --omni-surface: #1e1a17;
+    --omni-surface-muted: #27221e;
+    --omni-surface-hover: #27221e;
+    --omni-border: #3a332c;
+    --omni-border-strong: #6f675e;
+    --omni-text: #ede6dc;
+    --omni-text-muted: #a3988c;
+    --omni-text-faint: #6f675e;
+
+    /* Accent fill + accent text */
+    --omni-accent: #c4b09a;
+    --omni-accent-hover: #d1c0ad;
+    --omni-accent-on: #1a1613;
+
+    /* Accent highlight & active states */
+    --omni-tan: #c4b09a;
+    --omni-accent-soft: #27221e;
+    --omni-accent-fg: #c4b09a;
+    --omni-ring: rgba(196, 176, 154, 0.36);
+
+    /* Sidebar rail */
+    --omni-rail-bg: #161311;
+    --omni-rail-surface: #1e1a17;
+    --omni-rail-border: #3a332c;
+    --omni-rail-text: #ede6dc;
+    --omni-rail-muted: #a3988c;
+    --omni-rail-active-bg: #27221e;
+    --omni-rail-active-fg: #c4b09a;
+    --omni-rail-cta-bg: #c4b09a;
+    --omni-rail-cta-hover: #d1c0ad;
+    --omni-rail-cta-fg: #1a1613;
+
+    /* Semantic editorial accents */
+    --omni-pdf-bg: #27221e;
+    --omni-pdf-fg: #c4b09a;
+    --omni-warn-bg: rgba(196, 176, 154, 0.14);
+    --omni-warn-border: rgba(196, 176, 154, 0.34);
+    --omni-warn-fg: #c4b09a;
+    --omni-ok-fg: #9eb37c;
+    --omni-danger-bg: rgba(201, 137, 122, 0.14);
+    --omni-danger-border: rgba(201, 137, 122, 0.34);
+    --omni-danger-fg: #c9897a;
+
+    /* Liquid Glass tokens */
+    --omni-glass-bar-bg: rgba(30, 26, 23, 0.74);
+    --omni-glass-bar-border: rgba(58, 51, 44, 0.72);
+    --omni-glass-bar-highlight: rgba(237, 230, 220, 0.12);
+    --omni-glass-dock-bg: rgba(22, 19, 17, 0.78);
+    --omni-glass-dock-border: rgba(196, 176, 154, 0.2);
+    --omni-glass-dock-highlight: rgba(237, 230, 220, 0.18);
+    --omni-glass-dock-pill: rgba(196, 176, 154, 0.17);
+    --omni-glass-sheet-bg: rgba(30, 26, 23, 0.88);
+    --omni-glass-scrim: rgba(22, 19, 17, 0.72);
+
+    color-scheme: dark;
+  }
+
+  .theme-light {
     /* Espresso, Warm Tan & Crisp Cotton White */
     --omni-bg: #faf7f2;
     --omni-surface: #ffffff;
@@ -16,6 +76,7 @@
     --omni-border-strong: #c8ae8e;
     --omni-text: #231710;
     --omni-text-muted: #6e5744;
+    --omni-text-faint: #6e5744;
 
     /* Primary action (deep espresso brown + crisp white) */
     --omni-accent: #2c1b12;
@@ -61,6 +122,8 @@
     --omni-glass-dock-pill: rgba(235, 208, 176, 0.17);
     --omni-glass-sheet-bg: rgba(255, 253, 249, 0.88);
     --omni-glass-scrim: rgba(250, 247, 242, 0.72);
+
+    color-scheme: light;
   }
 
   .theme-sepia {
@@ -72,6 +135,7 @@
     --omni-border-strong: #b99c77;
     --omni-text: #2a1b11;
     --omni-text-muted: #694f39;
+    --omni-text-faint: #694f39;
 
     --omni-accent: #362115;
     --omni-accent-hover: #4a2f1f;
@@ -112,57 +176,62 @@
     --omni-glass-dock-pill: rgba(240, 213, 181, 0.18);
     --omni-glass-sheet-bg: rgba(249, 243, 232, 0.9);
     --omni-glass-scrim: rgba(239, 227, 209, 0.76);
+
+    color-scheme: light;
   }
 
   .theme-dark {
-    --omni-bg: #160f0b;
-    --omni-surface: #211711;
-    --omni-surface-muted: #2d2018;
-    --omni-surface-hover: #281c15;
-    --omni-border: #3d2c21;
-    --omni-border-strong: #573f30;
-    --omni-text: #fbf8f3;
-    --omni-text-muted: #bfa78e;
+    --omni-bg: #161311;
+    --omni-surface: #1e1a17;
+    --omni-surface-muted: #27221e;
+    --omni-surface-hover: #27221e;
+    --omni-border: #3a332c;
+    --omni-border-strong: #6f675e;
+    --omni-text: #ede6dc;
+    --omni-text-muted: #a3988c;
+    --omni-text-faint: #6f675e;
 
-    --omni-accent: #f4ebe0;
-    --omni-accent-hover: #ffffff;
-    --omni-accent-on: #1c120c;
+    --omni-accent: #c4b09a;
+    --omni-accent-hover: #d1c0ad;
+    --omni-accent-on: #1a1613;
 
-    --omni-tan: #d2a679;
-    --omni-accent-soft: #35251a;
-    --omni-accent-fg: #e6c59e;
-    --omni-ring: rgba(210, 166, 121, 0.35);
+    --omni-tan: #c4b09a;
+    --omni-accent-soft: #27221e;
+    --omni-accent-fg: #c4b09a;
+    --omni-ring: rgba(196, 176, 154, 0.36);
 
-    --omni-rail-bg: #110b08;
-    --omni-rail-surface: #1e1510;
-    --omni-rail-border: #2f2118;
-    --omni-rail-text: #fbf8f3;
-    --omni-rail-muted: #b59c82;
-    --omni-rail-active-bg: #2e2017;
-    --omni-rail-active-fg: #ebc9a1;
-    --omni-rail-cta-bg: #f4ebe0;
-    --omni-rail-cta-hover: #ffffff;
-    --omni-rail-cta-fg: #18100b;
+    --omni-rail-bg: #161311;
+    --omni-rail-surface: #1e1a17;
+    --omni-rail-border: #3a332c;
+    --omni-rail-text: #ede6dc;
+    --omni-rail-muted: #a3988c;
+    --omni-rail-active-bg: #27221e;
+    --omni-rail-active-fg: #c4b09a;
+    --omni-rail-cta-bg: #c4b09a;
+    --omni-rail-cta-hover: #d1c0ad;
+    --omni-rail-cta-fg: #1a1613;
 
-    --omni-pdf-bg: #38261a;
-    --omni-pdf-fg: #e6c29a;
-    --omni-warn-bg: rgba(210, 166, 121, 0.14);
-    --omni-warn-border: rgba(210, 166, 121, 0.34);
-    --omni-warn-fg: #e8c69e;
+    --omni-pdf-bg: #27221e;
+    --omni-pdf-fg: #c4b09a;
+    --omni-warn-bg: rgba(196, 176, 154, 0.14);
+    --omni-warn-border: rgba(196, 176, 154, 0.34);
+    --omni-warn-fg: #c4b09a;
     --omni-ok-fg: #9eb37c;
-    --omni-danger-bg: rgba(217, 107, 92, 0.14);
-    --omni-danger-border: rgba(217, 107, 92, 0.34);
-    --omni-danger-fg: #f0a195;
+    --omni-danger-bg: rgba(201, 137, 122, 0.14);
+    --omni-danger-border: rgba(201, 137, 122, 0.34);
+    --omni-danger-fg: #c9897a;
 
-    --omni-glass-bar-bg: rgba(28, 19, 14, 0.74);
-    --omni-glass-bar-border: rgba(210, 166, 121, 0.18);
-    --omni-glass-bar-highlight: rgba(255, 244, 230, 0.14);
-    --omni-glass-dock-bg: rgba(24, 16, 12, 0.76);
-    --omni-glass-dock-border: rgba(235, 201, 161, 0.2);
-    --omni-glass-dock-highlight: rgba(255, 246, 234, 0.18);
-    --omni-glass-dock-pill: rgba(235, 201, 161, 0.16);
-    --omni-glass-sheet-bg: rgba(33, 23, 17, 0.88);
-    --omni-glass-scrim: rgba(22, 15, 11, 0.72);
+    --omni-glass-bar-bg: rgba(30, 26, 23, 0.74);
+    --omni-glass-bar-border: rgba(58, 51, 44, 0.72);
+    --omni-glass-bar-highlight: rgba(237, 230, 220, 0.12);
+    --omni-glass-dock-bg: rgba(22, 19, 17, 0.78);
+    --omni-glass-dock-border: rgba(196, 176, 154, 0.2);
+    --omni-glass-dock-highlight: rgba(237, 230, 220, 0.18);
+    --omni-glass-dock-pill: rgba(196, 176, 154, 0.17);
+    --omni-glass-sheet-bg: rgba(30, 26, 23, 0.88);
+    --omni-glass-scrim: rgba(22, 19, 17, 0.72);
+
+    color-scheme: dark;
   }
 
   html,
@@ -171,6 +240,7 @@
     height: 100%;
     height: 100dvh;
     overscroll-behavior: none;
+    background-color: var(--omni-bg);
   }
 
   body {
@@ -326,7 +396,7 @@
 }
 
 .omni-input::placeholder {
-  color: var(--omni-text-muted);
+  color: var(--omni-text-faint, var(--omni-text-muted));
   opacity: 0.72;
 }
 
@@ -346,6 +416,13 @@
 }
 
 .omni-card-shadow {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 18px 44px -18px rgba(0, 0, 0, 0.45);
+}
+
+.theme-light .omni-card-shadow,
+.theme-sepia .omni-card-shadow {
   box-shadow:
     0 1px 2px rgba(36, 23, 16, 0.05),
     0 18px 44px -18px rgba(36, 23, 16, 0.18);
@@ -395,15 +472,15 @@
   border-color: var(--omni-glass-dock-border);
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
-  box-shadow: inset 0 -1px 0 rgba(255, 248, 238, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(237, 230, 220, 0.08);
 }
 
 .omni-glass-dock {
   background:
     linear-gradient(
       180deg,
-      rgba(255, 248, 238, 0.1) 0%,
-      rgba(255, 248, 238, 0.02) 45%,
+      rgba(237, 230, 220, 0.1) 0%,
+      rgba(237, 230, 220, 0.02) 45%,
       rgba(0, 0, 0, 0.08) 100%
     ),
     var(--omni-glass-dock-bg);
@@ -413,8 +490,8 @@
   box-shadow:
     inset 0 1px 0 var(--omni-glass-dock-highlight),
     inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 14px 34px -10px rgba(20, 11, 6, 0.5),
-    0 3px 10px -2px rgba(20, 11, 6, 0.28);
+    0 14px 34px -10px rgba(22, 19, 17, 0.5),
+    0 3px 10px -2px rgba(22, 19, 17, 0.28);
 }
 
 .omni-glass-dock-pill {
@@ -431,7 +508,7 @@
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   box-shadow:
     inset 0 1px 0 var(--omni-glass-bar-highlight),
-    0 -12px 40px -12px rgba(20, 11, 6, 0.35);
+    0 -12px 40px -12px rgba(22, 19, 17, 0.35);
 }
 
 .omni-glass-scrim {
